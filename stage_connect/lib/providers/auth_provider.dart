@@ -10,9 +10,20 @@ class AuthProvider extends ChangeNotifier {
 
   // Getter pour savoir si quelqu'un est connecté
   bool get isLoggedIn => _currentUser != null;
+  bool get isEntreprise => _currentUser?.isEntreprise ?? false;
+  bool get isStudent => _currentUser?.isStudent ?? false;
 
   // ================= LOGIN =================
   String? login(String email, String password, UserType type) {
+    final wrongSpace = dummyUsers.any(
+      (u) => u.email == email && u.password == password && u.type != type,
+    );
+    if (wrongSpace) {
+      return type == UserType.entreprise
+          ? "Ce compte n'est pas un compte entreprise."
+          : "Ce compte n'est pas un compte étudiant.";
+    }
+
     try {
       // Cherche un utilisateur qui correspond exactement à l'email, mot de passe ET type
       final user = dummyUsers.firstWhere(
@@ -37,6 +48,9 @@ class AuthProvider extends ChangeNotifier {
     String? annee,
     String? domaine,
     String? secteur,
+    String? ville,
+    String? telephone,
+    String? nomRecruteur,
   }) {
     // 1. Vérifier si l'email existe déjà
     if (dummyUsers.any((u) => u.email == email)) {
@@ -54,6 +68,9 @@ class AuthProvider extends ChangeNotifier {
       annee: annee,
       domaine: domaine,
       secteur: secteur,
+      ville: ville,
+      telephone: telephone,
+      nomRecruteur: nomRecruteur,
     );
 
     // 3. L'ajouter à notre "base de données" locale
@@ -79,6 +96,12 @@ class AuthProvider extends ChangeNotifier {
     String? description,
     List<String>? competences,
     List<String>? langues,
+    String? secteur,
+    String? adresse,
+    String? ville,
+    String? telephone,
+    String? siteWeb,
+    String? nomRecruteur,
   }) {
     if (_currentUser == null) return;
 
@@ -88,6 +111,12 @@ class AuthProvider extends ChangeNotifier {
       description: description,
       competences: competences,
       langues: langues,
+      secteur: secteur,
+      adresse: adresse,
+      ville: ville,
+      telephone: telephone,
+      siteWeb: siteWeb,
+      nomRecruteur: nomRecruteur,
     );
 
     // 2. On remplace l'utilisateur actuel
