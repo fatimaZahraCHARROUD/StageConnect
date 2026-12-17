@@ -1,382 +1,451 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
+import '../../constants/company_sectors.dart';
 import '../../models/user.dart';
+import '../../navigation/company_shell.dart';
 import '../../providers/auth_provider.dart';
-import '../../widgets/auth_type_toggle.dart';
-import 'welcome_screen.dart';
+import '../../theme.dart';
+import '../../utils/validators.dart';
+import '../../widgets/app_text_field.dart';
+import '../../widgets/circle_back_button.dart';
+import '../../widgets/pill_chip.dart';
+import '../../widgets/primary_button.dart';
+import '../../widgets/role_toggle.dart';
 import '../student/student_main_screen.dart';
+import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+  final UserType initialType;
+
+  const RegisterScreen({super.key, this.initialType = UserType.student});
+
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
+  static const List<String> _studentYears = [
+    '1re année',
+    '2e année',
+    '3e année',
+  ];
+  static const List<String> _studentDomains = [
+    'Développement Mobile',
+    'Développement Web',
+    'Data & IA',
+    'Cybersécurité',
+    'Réseaux & Cloud',
+    'UI/UX Design',
+  ];
+
   final _formKey = GlobalKey<FormState>();
-  final _nomCtrl = TextEditingController();
+  late UserType _type = widget.initialType;
+  bool _acceptedTerms = false;
+  bool _isLoading = false;
+
+  final _nameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
+  final _confirmCtrl = TextEditingController();
 
-  // Contrôleurs spécifiques
-  final _ecoleCtrl = TextEditingController();
-  final _secteurCtrl = TextEditingController();
+  final _cityCtrl = TextEditingController(text: 'Casablanca');
+  final _recruiterCtrl = TextEditingController();
+  final _phoneCtrl = TextEditingController();
+  String? _sector;
 
-  UserType _type = UserType.student;
-  String _annee = '2e année';
-  String? _selectedDomaine; // Variable pour le Dropdown du domaine
-  bool _isLoading = false;
+  final _schoolCtrl = TextEditingController();
+  String _year = '2e année';
+  String? _domain;
+
+  bool get _isCompany => _type == UserType.entreprise;
+
+  @override
+  void dispose() {
+    for (final c in [
+      _nameCtrl,
+      _emailCtrl,
+      _passCtrl,
+      _confirmCtrl,
+      _cityCtrl,
+      _recruiterCtrl,
+      _phoneCtrl,
+      _schoolCtrl,
+    ]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
 
   void _submit() {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
+    if (!_acceptedTerms) {
+      _showMessage('Veuillez accepter les conditions', isError: true);
+      return;
+    }
 
     setState(() => _isLoading = true);
-
-    final err = context.read<AuthProvider>().register(
-      nom: _nomCtrl.text.trim(),
+    final error = context.read<AuthProvider>().register(
+      nom: _nameCtrl.text.trim(),
       email: _emailCtrl.text.trim(),
       password: _passCtrl.text,
       type: _type,
-      // Attributs Etudiant
-      ecole: _type == UserType.student ? _ecoleCtrl.text : null,
-      annee: _type == UserType.student ? _annee : null,
-      domaine:
-          _type == UserType.student
-              ? _selectedDomaine
-              : null, // On envoie le domaine sélectionné
-      // Attributs Entreprise
-      secteur: _type == UserType.entreprise ? _secteurCtrl.text : null,
+      ecole: _isCompany ? null : _schoolCtrl.text.trim(),
+      annee: _isCompany ? null : _year,
+      domaine: _isCompany ? null : _domain,
+      secteur: _isCompany ? _sector : null,
+      ville: _isCompany ? _cityCtrl.text.trim() : null,
+      nomRecruteur: _isCompany ? _recruiterCtrl.text.trim() : null,
+      telephone: _isCompany ? _phoneCtrl.text.trim() : null,
     );
-
     setState(() => _isLoading = false);
 
-    if (err != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(err), backgroundColor: Colors.red));
-    } else {
-      // Succès : On redirige vers le dashboard étudiant
-      if (_type == UserType.student) {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (_) => const StudentMainScreen()),
-          (route) => false,
-        );
-      } else {
-        _showError("Compte entreprise créé ! (Dashboard en construction)");
-      }
+    if (error != null) {
+      _showMessage(error, isError: true);
+      return;
     }
+
+    _showMessage('Compte créé avec succès', isSuccess: true);
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder:
+            (_) =>
+                _isCompany ? const CompanyShell() : const StudentMainScreen(),
+      ),
+      (route) => false,
+    );
   }
 
-  void _showError(String msg) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(msg), backgroundColor: Colors.green));
+  void _showMessage(
+    String message, {
+    bool isError = false,
+    bool isSuccess = false,
+  }) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor:
+            isError
+                ? AppColors.error
+                : (isSuccess ? AppColors.success : AppColors.ink),
+      ),
+    );
+  }
+
+  void _showTerms(String title) {
+    showDialog<void>(
+      context: context,
+      builder:
+          (dialogContext) => AlertDialog(
+            backgroundColor: AppColors.white,
+            title: Text(title),
+            content: const Text(
+              'StageConnect est un projet étudiant de démonstration. '
+              'Les données saisies restent sur votre appareil et sont effacées '
+              'à la fermeture de l\'application.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Fermer'),
+              ),
+            ],
+          ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Bouton Retour
-                GestureDetector(
-                  onTap: () {
-                    Navigator.pushAndRemoveUntil(
-                      context,
-                      MaterialPageRoute(builder: (_) => const WelcomeScreen()),
-                      (route) => false,
-                    );
-                  },
-                  child: const CircleAvatar(
-                    backgroundColor: Color(0xFFF5F5F5),
-                    radius: 18,
-                    child: Icon(
-                      Icons.arrow_back,
-                      color: Colors.black,
-                      size: 20,
-                    ),
-                  ),
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: AppSpacing.screen,
+            children: [
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: CircleBackButton(),
+              ),
+              const SizedBox(height: AppSpacing.section),
+              Text(
+                'Créer un compte',
+                style: AppTextStyles.screenTitle.copyWith(fontSize: 34),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                _isCompany
+                    ? 'Publie tes offres et recrute tes stagiaires.'
+                    : 'Trouve et suis tes stages en un seul endroit.',
+                style: AppTextStyles.body.copyWith(
+                  color: AppColors.slate,
+                  fontSize: 17,
                 ),
-                const SizedBox(height: 20),
-
-                const Text(
-                  'Créer un\ncompte',
-                  style: TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.bold,
-                    height: 1.1,
-                  ),
+              ),
+              const SizedBox(height: AppSpacing.section),
+              RoleToggle(
+                value: _type,
+                onChanged: (type) => setState(() => _type = type),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: PillChip(
+                  label: _isCompany ? 'Espace entreprise' : 'Espace étudiant',
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Trouve et suis tes stages\nen un seul endroit.',
-                  style: TextStyle(color: Colors.grey, fontSize: 14),
-                ),
-                const SizedBox(height: 24),
+              ),
+              const SizedBox(height: AppSpacing.section),
 
-                // Widget Toggle réutilisable
-                AuthTypeToggle(
-                  selectedType: _type,
-                  onChanged: (type) => setState(() => _type = type),
-                ),
-                const SizedBox(height: 24),
+              if (_isCompany) ..._companyFields() else ..._studentFields(),
 
-                // ================= FORMULAIRE ÉTUDIANT =================
-                if (_type == UserType.student) ...[
-                  _buildLabel('Nom complet'),
-                  _buildTextField(_nomCtrl, 'Prénom Nom', Icons.person_outline),
-                  const SizedBox(height: 16),
-
-                  _buildLabel('E-mail'),
-                  _buildTextField(
-                    _emailCtrl,
-                    'prenom.nom@enlad.ma',
-                    Icons.email_outlined,
-                    isEmail: true,
+              AppTextField(
+                label: 'Mot de passe',
+                icon: Icons.lock,
+                isPassword: true,
+                controller: _passCtrl,
+                validator: Validators.password,
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              AppTextField(
+                label: 'Confirmer le mot de passe',
+                icon: Icons.lock,
+                isPassword: true,
+                controller: _confirmCtrl,
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Confirmez le mot de passe';
+                  }
+                  if (value != _passCtrl.text) {
+                    return 'Les mots de passe ne correspondent pas';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              _termsCheckbox(),
+              const SizedBox(height: AppSpacing.section),
+              PrimaryButton(
+                label:
+                    _isCompany
+                        ? "Créer l'espace entreprise"
+                        : "Créer l'espace étudiant",
+                isLoading: _isLoading,
+                onPressed: _submit,
+              ),
+              const SizedBox(height: AppSpacing.xxl),
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    'Déjà un compte ?',
+                    style: AppTextStyles.body.copyWith(color: AppColors.slate),
                   ),
-                  const SizedBox(height: 16),
-
-                  _buildLabel('École'),
-                  _buildTextField(
-                    _ecoleCtrl,
-                    'ENIAD Berkane',
-                    Icons.account_balance_outlined,
-                  ),
-                  const SizedBox(height: 16),
-
-                  _buildLabel('Année du cycle ingénieur'),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _buildYearChip('1re année'),
-                      _buildYearChip('2e année'),
-                      _buildYearChip('3e année'),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-
-                  // DROPDOWN POUR LE DOMAINE
-                  _buildLabel('Domaine recherché'),
-                  DropdownButtonFormField<String>(
-                    value: _selectedDomaine,
-                    icon: const Icon(
-                      Icons.keyboard_arrow_down,
-                      color: Colors.grey,
-                    ),
-                    style: const TextStyle(color: Colors.black87, fontSize: 14),
-                    decoration: InputDecoration(
-                      prefixIcon: const Icon(
-                        Icons.category_outlined,
-                        color: Colors.grey,
-                        size: 20,
-                      ),
-                      filled: true,
-                      fillColor: const Color(0xFFF8F9FA),
-                      contentPadding: const EdgeInsets.symmetric(vertical: 16),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(30),
-                        borderSide: BorderSide.none,
-                      ),
-                      errorBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(30),
-                        borderSide: const BorderSide(
-                          color: Colors.red,
-                          width: 1,
+                  TextButton(
+                    onPressed:
+                        () => Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => LoginScreen(initialType: _type),
+                          ),
                         ),
+                    child: Text(
+                      'Se connecter',
+                      style: AppTextStyles.body.copyWith(
+                        color: AppColors.coral,
+                        fontWeight: AppFonts.bold,
                       ),
                     ),
-                    hint: const Text(
-                      'Choisir un domaine',
-                      style: TextStyle(color: Colors.grey, fontSize: 14),
-                    ),
-                    items:
-                        [
-                          'Développement Mobile',
-                          'Développement Web',
-                          'Data & IA',
-                          'Cybersécurité',
-                          'Réseaux & Cloud',
-                          'UI/UX Design',
-                        ].map((String value) {
-                          return DropdownMenuItem<String>(
-                            value: value,
-                            child: Text(value),
-                          );
-                        }).toList(),
-                    onChanged: (newValue) {
-                      setState(() {
-                        _selectedDomaine = newValue;
-                      });
-                    },
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Veuillez choisir un domaine';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-
-                  _buildLabel('Mot de passe'),
-                  _buildTextField(
-                    _passCtrl,
-                    '********',
-                    Icons.lock_outline,
-                    isPass: true,
-                  ),
-                ]
-                // ================= FORMULAIRE ENTREPRISE =================
-                else ...[
-                  _buildLabel('Nom de l\'entreprise'),
-                  _buildTextField(_nomCtrl, 'TechCorp', Icons.business),
-                  const SizedBox(height: 16),
-
-                  _buildLabel('Secteur d\'activité'),
-                  _buildTextField(
-                    _secteurCtrl,
-                    'Ex: Informatique, Finance...',
-                    Icons.work_outline,
-                  ),
-                  const SizedBox(height: 16),
-
-                  _buildLabel('E-mail professionnel'),
-                  _buildTextField(
-                    _emailCtrl,
-                    'contact@techcorp.ma',
-                    Icons.email_outlined,
-                    isEmail: true,
-                  ),
-                  const SizedBox(height: 16),
-
-                  _buildLabel('Mot de passe'),
-                  _buildTextField(
-                    _passCtrl,
-                    '********',
-                    Icons.lock_outline,
-                    isPass: true,
                   ),
                 ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
-                const SizedBox(height: 32),
+  List<Widget> _companyFields() => [
+    AppTextField(
+      label: "Nom de l'entreprise",
+      icon: Icons.apartment,
+      hint: 'Ex. Atlas Digital',
+      controller: _nameCtrl,
+      validator: Validators.required("Le nom de l'entreprise est obligatoire"),
+    ),
+    const SizedBox(height: AppSpacing.xl),
+    Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: AppDropdownField(
+            label: 'Secteur',
+            value: _sector,
+            items: companySectors,
+            onChanged: (value) => setState(() => _sector = value),
+            validator: (v) => v == null ? 'Choisir un secteur' : null,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: AppTextField(
+            label: 'Ville',
+            hint: 'Casablanca',
+            controller: _cityCtrl,
+            validator: Validators.required('Ville obligatoire'),
+          ),
+        ),
+      ],
+    ),
+    const SizedBox(height: AppSpacing.xl),
+    AppTextField(
+      label: 'Nom du recruteur',
+      icon: Icons.badge,
+      hint: 'Prénom Nom',
+      controller: _recruiterCtrl,
+      validator: Validators.required('Nom du recruteur obligatoire'),
+    ),
+    const SizedBox(height: AppSpacing.xl),
+    AppTextField(
+      label: 'E-mail professionnel',
+      icon: Icons.mail_outline,
+      hint: 'rh@entreprise.ma',
+      keyboardType: TextInputType.emailAddress,
+      controller: _emailCtrl,
+      validator: Validators.email,
+    ),
+    const SizedBox(height: AppSpacing.xl),
+    AppTextField(
+      label: 'Téléphone',
+      icon: Icons.phone,
+      hint: '+212 6 00 00 00 00',
+      keyboardType: TextInputType.phone,
+      controller: _phoneCtrl,
+      validator: Validators.phone,
+    ),
+    const SizedBox(height: AppSpacing.xl),
+  ];
 
-                // Bouton S'inscrire
-                SizedBox(
-                  width: double.infinity,
-                  height: 55,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFF7B286),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(30),
-                      ),
-                    ),
-                    onPressed: _isLoading ? null : _submit,
-                    child:
-                        _isLoading
-                            ? const CircularProgressIndicator(
-                              color: Colors.white,
-                            )
-                            : const Text(
-                              "S'inscrire",
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
+  List<Widget> _studentFields() => [
+    AppTextField(
+      label: 'Nom complet',
+      icon: Icons.person_outline,
+      hint: 'Prénom Nom',
+      controller: _nameCtrl,
+      validator: Validators.required('Le nom est obligatoire'),
+    ),
+    const SizedBox(height: AppSpacing.xl),
+    AppTextField(
+      label: 'E-mail',
+      icon: Icons.mail_outline,
+      hint: 'prenom.nom@enlad.ma',
+      keyboardType: TextInputType.emailAddress,
+      controller: _emailCtrl,
+      validator: Validators.email,
+    ),
+    const SizedBox(height: AppSpacing.xl),
+    AppTextField(
+      label: 'École',
+      icon: Icons.account_balance_outlined,
+      hint: 'ENIAD Berkane',
+      controller: _schoolCtrl,
+      validator: Validators.required("L'école est obligatoire"),
+    ),
+    const SizedBox(height: AppSpacing.xl),
+    const FieldLabel('Année du cycle ingénieur'),
+    Row(
+      children: [
+        for (final year in _studentYears)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+              child: _yearChip(year),
+            ),
+          ),
+      ],
+    ),
+    const SizedBox(height: AppSpacing.xl),
+    AppDropdownField(
+      label: 'Domaine recherché',
+      hint: 'Choisir un domaine',
+      value: _domain,
+      items: _studentDomains,
+      onChanged: (value) => setState(() => _domain = value),
+      validator: (v) => v == null ? 'Veuillez choisir un domaine' : null,
+    ),
+    const SizedBox(height: AppSpacing.xl),
+  ];
+
+  Widget _yearChip(String year) {
+    final selected = _year == year;
+    return GestureDetector(
+      onTap: () => setState(() => _year = year),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected ? AppColors.ink : AppColors.white,
+          borderRadius: AppRadius.pillBR,
+          boxShadow: selected ? null : AppShadows.soft,
+        ),
+        child: Text(
+          year,
+          style: AppTextStyles.label.copyWith(
+            color: selected ? AppColors.white : AppColors.slate,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _termsCheckbox() {
+    final linkStyle = AppTextStyles.body.copyWith(
+      color: AppColors.coral,
+      fontWeight: AppFonts.bold,
+    );
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Checkbox(
+          value: _acceptedTerms,
+          onChanged: (v) => setState(() => _acceptedTerms = v ?? false),
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text.rich(
+              TextSpan(
+                style: AppTextStyles.body,
+                children: [
+                  const TextSpan(text: "J'accepte les "),
+                  TextSpan(
+                    text: "conditions d'utilisation",
+                    style: linkStyle,
+                    recognizer:
+                        TapGestureRecognizer()
+                          ..onTap =
+                              () => _showTerms("Conditions d'utilisation"),
                   ),
-                ),
-                const SizedBox(height: 40),
-              ],
+                  const TextSpan(text: ' et la '),
+                  TextSpan(
+                    text: 'politique de confidentialité',
+                    style: linkStyle,
+                    recognizer:
+                        TapGestureRecognizer()
+                          ..onTap =
+                              () => _showTerms('Politique de confidentialité'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildLabel(String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(
-        text,
-        style: const TextStyle(
-          fontWeight: FontWeight.bold,
-          fontSize: 13,
-          color: Colors.black87,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTextField(
-    TextEditingController controller,
-    String hint,
-    IconData icon, {
-    bool isEmail = false,
-    bool isPass = false,
-  }) {
-    return TextFormField(
-      controller: controller,
-      obscureText: isPass,
-      keyboardType: isEmail ? TextInputType.emailAddress : TextInputType.text,
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14),
-        prefixIcon: Icon(icon, color: Colors.grey, size: 20),
-        filled: true,
-        fillColor: const Color(0xFFF8F9FA),
-        contentPadding: const EdgeInsets.symmetric(vertical: 16),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(30),
-          borderSide: BorderSide.none,
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(30),
-          borderSide: const BorderSide(color: Colors.red, width: 1),
-        ),
-      ),
-      validator: (v) {
-        // Tous les champs sont obligatoires
-        if (v == null || v.trim().isEmpty) {
-          return 'Ce champ est obligatoire';
-        }
-        if (isPass && v.length < 6) {
-          return 'Au moins 6 caractères';
-        }
-        return null;
-      },
-    );
-  }
-
-  Widget _buildYearChip(String title) {
-    bool isSelected = _annee == title;
-    return GestureDetector(
-      onTap: () => setState(() => _annee = title),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF1E1E1E) : const Color(0xFFF8F9FA),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Text(
-          title,
-          style: TextStyle(
-            color: isSelected ? Colors.white : Colors.grey.shade600,
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
+      ],
     );
   }
 }
