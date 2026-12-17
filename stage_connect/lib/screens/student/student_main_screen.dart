@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../widgets/custom_bottom_nav.dart';
+import 'offres_screen.dart';
 import 'student_dashboard.dart';
 import 'student_profile.dart';
 import 'favorites_screen.dart';
@@ -15,19 +16,18 @@ class StudentMainScreen extends StatefulWidget {
 class _StudentMainScreenState extends State<StudentMainScreen> {
   int _index = 0;
 
-  // We make this a getter so we can pass the callback to the Dashboard
   List<Widget> get _pages => [
     StudentDashboard(onProfileTap: () => setState(() => _index = 4)),
-    const Center(child: Text('Liste des offres (Marwa)')),
-    FavoritesScreen(onGoToOffers: () => setState(() => _index = 1)), // ← jdid
-    const ApplicationsTrackingScreen(), // ← jdid
+    const OffresScreen(),
+    FavoritesScreen(onGoToOffers: () => setState(() => _index = 1)),
+    const ApplicationsTrackingScreen(),
     StudentProfile(onBackToHome: () => setState(() => _index = 0)),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA), // Very light grey background
+      backgroundColor: const Color(0xFFF8F9FA),
       body: _pages[_index],
       bottomNavigationBar: CustomBottomNav(
         selectedIndex: _index,
