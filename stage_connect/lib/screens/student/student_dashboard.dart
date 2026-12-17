@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/application_provider.dart';
+import '../../models/application.dart';
+import '../../data/dummy_offers.dart';
+import '../../widgets/offer_card.dart';
 
 class StudentDashboard extends StatelessWidget {
   final VoidCallback onProfileTap;
@@ -10,6 +14,7 @@ class StudentDashboard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().currentUser;
+    final apps = context.watch<ApplicationProvider>();
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
@@ -196,28 +201,28 @@ class StudentDashboard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   _buildStatusCard(
-                    '1',
+                    '${apps.nombreParStatut(StatutApplication.envoyee)}',
                     'Envoyée',
                     const Color(0xFFE3F2FD),
                     const Color(0xFF64B5F6),
                     Icons.send,
                   ),
                   _buildStatusCard(
-                    '1',
+                    '${apps.nombreParStatut(StatutApplication.entretien)}',
                     'Entretien',
                     const Color(0xFFFFF3E0),
                     const Color(0xFFFFB74D),
                     Icons.people,
                   ),
                   _buildStatusCard(
-                    '0',
+                    '${apps.nombreParStatut(StatutApplication.acceptee)}',
                     'Acceptée',
                     const Color(0xFFE8F5E9),
                     const Color(0xFF81C784),
                     Icons.check_circle,
                   ),
                   _buildStatusCard(
-                    '1',
+                    '${apps.nombreParStatut(StatutApplication.refusee)}',
                     'Refusée',
                     const Color(0xFFFFEBEE),
                     const Color(0xFFE57373),
@@ -249,7 +254,6 @@ class StudentDashboard extends StatelessWidget {
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
-                    // J'ai ajusté les tailles ici (width: 105, height: 110)
                     _buildDomainCard(
                       'Développement\nmobile',
                       Icons.phone_android,
@@ -298,24 +302,8 @@ class StudentDashboard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
 
-              // Carte Offre 1
-              _buildRecentOfferCard(
-                title: 'Développeur Mobile Flutter',
-                company: 'TechCorp',
-                location: 'Casablanca',
-                type: 'Stage PFE',
-                iconColor: Colors.blue,
-              ),
-              const SizedBox(height: 12),
-
-              // Carte Offre 2
-              _buildRecentOfferCard(
-                title: 'Data Analyst Junior',
-                company: 'DataMind',
-                location: 'Rabat',
-                type: 'Stage d\'été',
-                iconColor: Colors.purple,
-              ),
+              // Cartes avec cœur favori + bouton Postuler
+              ...dummyOffers.take(2).map((o) => OfferCard(offer: o)),
 
               // IMPORTANT: Espace en bas pour ne pas cacher les cartes sous la Navigation Bar
               const SizedBox(height: 100),
@@ -373,8 +361,8 @@ class StudentDashboard extends StatelessWidget {
     Color iconColor,
   ) {
     return Container(
-      width: 105, // Taille fixe en largeur
-      height: 115, // Taille fixe en hauteur
+      width: 105,
+      height: 115,
       margin: const EdgeInsets.only(right: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -384,7 +372,7 @@ class StudentDashboard extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween, // Espacement propre
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Container(
             padding: const EdgeInsets.all(10),
@@ -394,89 +382,8 @@ class StudentDashboard extends StatelessWidget {
           Text(
             title,
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-            maxLines: 2, // Empêche le débordement si le texte est long
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Nouveau widget pour les offres récentes
-  Widget _buildRecentOfferCard({
-    required String title,
-    required String company,
-    required String location,
-    required String type,
-    required Color iconColor,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: Row(
-        children: [
-          // Logo entreprise
-          Container(
-            width: 50,
-            height: 50,
-            decoration: BoxDecoration(
-              color: iconColor.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(Icons.business, color: iconColor),
-          ),
-          const SizedBox(width: 16),
-          // Infos offre
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '$company • $location',
-                  style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFDE8DF),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    type,
-                    style: const TextStyle(
-                      color: Color(0xFFE59A73),
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // Bouton Favoris
-          IconButton(
-            icon: const Icon(Icons.favorite_border, color: Colors.grey),
-            onPressed: () {
-              // Lier avec le provider des favoris plus tard
-            },
           ),
         ],
       ),

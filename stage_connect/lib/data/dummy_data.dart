@@ -2,6 +2,14 @@ import '../models/user.dart';
 
 final List<User> dummyUsers = [
   User(
+    id: 'u2',
+    email: 'emailMe',
+    password: '20202020',
+    nom: 'Meryem Essakhi',
+    adresse: 'cap de l\'eau',
+    type: UserType.student,
+  ),
+  User(
     id: 'u1',
     email: 'emailstd',
     password: '123456',
