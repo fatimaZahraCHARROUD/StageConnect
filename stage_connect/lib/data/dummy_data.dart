@@ -2,11 +2,19 @@ import '../models/user.dart';
 
 final List<User> dummyUsers = [
   User(
+    id: 'u2',
+    email: 'emailMe',
+    password: '20202020',
+    nom: 'Meryem Essakhi',
+    adresse: 'cap de l\'eau',
+    type: UserType.student,
+  ),
+  User(
     id: 'u1',
     email: 'emailstd',
     password: '123456',
     nom: 'Fatima Zahra',
-     adresse: 'Casablanca',
+    adresse: 'Casablanca',
     type: UserType.student,
   ),
   User(
@@ -15,5 +23,42 @@ final List<User> dummyUsers = [
     password: '123456',
     nom: 'TechCorp',
     type: UserType.entreprise,
+  ),
+  User(
+    id: 'e2',
+    email: 'entreprise@test.com',
+    password: '123456',
+    nom: 'Atlas Digital',
+    type: UserType.entreprise,
+    secteur: 'Informatique',
+    ville: 'Casablanca',
+    adresse: '12 Boulevard Anfa',
+    telephone: '+212 6 12 34 56 78',
+    siteWeb: 'www.atlasdigital.ma',
+    nomRecruteur: 'Sara El Amrani',
+    description:
+        'Agence digitale spécialisée dans le développement mobile et web.',
+  ),
+  User(
+    id: 'e3',
+    email: 'rh@datamind.ma',
+    password: '123456',
+    nom: 'DataMind',
+    type: UserType.entreprise,
+    secteur: 'Conseil',
+    ville: 'Rabat',
+    telephone: '+212 6 98 76 54 32',
+    nomRecruteur: 'Youssef Benani',
+    description: 'Cabinet de conseil en data et intelligence artificielle.',
+  ),
+  User(
+    id: 'u3',
+    email: 'etudiant@test.com',
+    password: '123456',
+    nom: 'Yasmine Benali',
+    type: UserType.student,
+    ecole: 'ENIAD Berkane',
+    annee: '2e année',
+    domaine: 'Développement Mobile',
   ),
 ];

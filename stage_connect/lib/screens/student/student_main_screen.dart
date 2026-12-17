@@ -3,6 +3,8 @@ import '../../widgets/custom_bottom_nav.dart';
 import 'offres_screen.dart';
 import 'student_dashboard.dart';
 import 'student_profile.dart';
+import 'favorites_screen.dart';
+import 'applications_tracking_screen.dart';
 
 class StudentMainScreen extends StatefulWidget {
   const StudentMainScreen({super.key});
@@ -17,8 +19,8 @@ class _StudentMainScreenState extends State<StudentMainScreen> {
   List<Widget> get _pages => [
     StudentDashboard(onProfileTap: () => setState(() => _index = 4)),
     const OffresScreen(),
-    const Center(child: Text('Favoris (Meryam)')),
-    const Center(child: Text('Candidatures (Meryam)')),
+    FavoritesScreen(onGoToOffers: () => setState(() => _index = 1)),
+    const ApplicationsTrackingScreen(),
     StudentProfile(onBackToHome: () => setState(() => _index = 0)),
   ];
 

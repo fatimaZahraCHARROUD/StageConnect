@@ -1,3 +1,23 @@
+/// Modèle minimal d'offre (utilisé par l'espace entreprise / ancien code).
+class Offer {
+  final String id;
+  final String title;
+  final String company;
+  final String location;
+  final String type;
+  final String description;
+
+  const Offer({
+    required this.id,
+    required this.title,
+    required this.company,
+    required this.location,
+    required this.type,
+    this.description = '',
+  });
+}
+
+/// Modèle complet d'offre (utilisé par l'espace étudiant / OffreProvider).
 class Offre {
   final String id;
   final String titre;

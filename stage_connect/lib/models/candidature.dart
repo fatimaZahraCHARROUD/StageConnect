@@ -6,12 +6,14 @@ class Candidature {
   final String poste;
   final DateTime dateReception;
   StatutCandidature statut;
- 
+  DateTime? dateEntretien;
+
   Candidature({
     required this.id,
     required this.nomCandidat,
     required this.poste,
     required this.dateReception,
     this.statut = StatutCandidature.enExamen,
+    this.dateEntretien,
   });
 }
