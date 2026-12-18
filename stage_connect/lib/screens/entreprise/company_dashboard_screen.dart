@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../models/candidature.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/candidature_provider.dart';
+import '../../providers/offer_provider.dart';
 import '../../theme.dart';
 import '../../utils/date_helpers.dart';
 import '../../widgets/empty_state.dart';
@@ -12,29 +13,25 @@ import '../../widgets/pill_chip.dart';
 import '../../widgets/stat_card.dart';
 
 const int _candidatesTab = 2;
+const int _offersTab = 1;
 
 class CompanyDashboardScreen extends StatelessWidget {
   final ValueChanged<int> onNavigate;
 
   const CompanyDashboardScreen({super.key, required this.onNavigate});
 
-  void _openAddOffer(BuildContext context) {
-    // TODO(Epou): Navigator.push(context, MaterialPageRoute(builder: (_) => const AddOfferScreen()));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Publication d\'offres bientôt disponible')),
-    );
-  }
+  void _openOffers() => onNavigate(_offersTab);
 
   @override
   Widget build(BuildContext context) {
     final company = context.watch<AuthProvider>().currentUser;
     final provider = context.watch<CandidatureProvider>();
+    final offerProvider = context.watch<OfferProvider>();
 
     // TODO(Melvin/Epou): filter by the company's offers once candidatures are
     final candidatures = provider.candidatures;
 
-    // TODO(Epou): read from OfferProvider, e.g. offersByCompany(company.id).length
-    const activeOffers = 0;
+    final activeOffers = offerProvider.activeCount(company?.id ?? '');
 
     final newCount = provider.nombreParStatut(StatutCandidature.enExamen);
     final interviewCount = provider.nombreParStatut(
@@ -65,10 +62,7 @@ class CompanyDashboardScreen extends StatelessWidget {
           AppSizes.navHeight + AppSpacing.section * 2,
         ),
         children: [
-          _Header(
-            companyName: company?.nom ?? '',
-            onAdd: () => _openAddOffer(context),
-          ),
+          _Header(companyName: company?.nom ?? '', onAdd: _openOffers),
           const SizedBox(height: AppSpacing.xxl),
           _HeroCard(
             newCount: newCount,

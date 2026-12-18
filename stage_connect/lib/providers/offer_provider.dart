@@ -1,5 +1,46 @@
 import 'package:flutter/foundation.dart';
+
+import '../data/dummy_offers.dart';
 import '../models/offer.dart';
+
+class OfferProvider extends ChangeNotifier {
+  final List<Offer> _companyOffers = List<Offer>.of(dummyCompanyOffers);
+
+  List<Offer> get companyOffers => List<Offer>.unmodifiable(_companyOffers);
+
+  List<Offer> offersByCompany(String companyId) => List<Offer>.unmodifiable(
+    _companyOffers.where((offer) => offer.companyId == companyId),
+  );
+
+  int activeCount(String companyId) =>
+      _companyOffers
+          .where((offer) => offer.companyId == companyId && offer.isActive)
+          .length;
+
+  int closedCount(String companyId) =>
+      _companyOffers
+          .where((offer) => offer.companyId == companyId && !offer.isActive)
+          .length;
+
+  void addOffer(Offer offer) {
+    _companyOffers.insert(0, offer);
+    notifyListeners();
+  }
+
+  void updateOffer(Offer offer) {
+    final index = _companyOffers.indexWhere((item) => item.id == offer.id);
+    if (index == -1) return;
+    _companyOffers[index] = offer;
+    notifyListeners();
+  }
+
+  void removeOffer(String id) {
+    final index = _companyOffers.indexWhere((offer) => offer.id == id);
+    if (index == -1) return;
+    _companyOffers.removeAt(index);
+    notifyListeners();
+  }
+}
 
 class OffreProvider extends ChangeNotifier {
   final List<Offre> _offres;
@@ -31,7 +72,8 @@ class OffreProvider extends ChangeNotifier {
   List<Offre> get offresFiltrees {
     return _offres.where((offre) {
       final q = _recherche.trim().toLowerCase();
-      final matchRecherche = q.isEmpty ||
+      final matchRecherche =
+          q.isEmpty ||
           offre.titre.toLowerCase().contains(q) ||
           offre.entreprise.toLowerCase().contains(q) ||
           offre.ville.toLowerCase().contains(q);

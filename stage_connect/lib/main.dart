@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import 'models/offer.dart';
 import 'models/candidature.dart';
 import 'providers/auth_provider.dart';
@@ -19,7 +20,8 @@ const List<Offre> _sampleOffres = [
     domaine: 'Développement Mobile',
     dureeMois: 4,
     type: 'Stage PFE',
-    description: 'Développement d’une application mobile cross-platform avec Flutter.',
+    description:
+        'Développement d’une application mobile cross-platform avec Flutter.',
     competences: ['Flutter', 'Dart', 'Git'],
     datePublication: 'Il y a 2j',
   ),
@@ -42,6 +44,7 @@ void main() {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => OfferProvider()),
         ChangeNotifierProvider(create: (_) => OffreProvider(_sampleOffres)),
         ChangeNotifierProvider(create: (_) => FavoriteProvider()),
         ChangeNotifierProvider(create: (_) => ApplicationProvider()),

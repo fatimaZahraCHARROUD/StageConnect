@@ -1,6 +1,6 @@
 import '../models/offer.dart';
 
-/// Offres de test (à remplacer par OfferProvider quand il sera prêt).
+/// Offres de test utilisées par le catalogue étudiant.
 const List<Offer> dummyOffers = [
   Offer(
     id: 'o1',
@@ -25,5 +25,72 @@ const List<Offer> dummyOffers = [
     location: 'Oujda',
     type: 'Stage PFE',
     description: 'Conception d\'interfaces mobiles.',
+  ),
+];
+
+const List<Offer> dummyCompanyOffers = [
+  Offer(
+    id: 'company-o1',
+    title: 'Développeur Flutter',
+    company: 'TechCorp',
+    companyId: 'e1',
+    location: 'Casablanca',
+    type: 'PFE',
+    domain: 'Développement mobile',
+    durationMonths: 6,
+    description: 'Développement d’applications mobiles.',
+    skills: ['Flutter', 'Dart', 'Git'],
+    candidateCount: 3,
+    candidateInitials: ['YE', 'OT', 'SI'],
+    isActive: true,
+    dateLabel: 'Hier',
+  ),
+  Offer(
+    id: 'company-o2',
+    title: 'Ingénieur QA mobile',
+    company: 'TechCorp',
+    companyId: 'e1',
+    location: 'Casablanca',
+    type: 'Stage',
+    domain: 'Développement mobile',
+    durationMonths: 3,
+    description: 'Tests et qualité des applications.',
+    skills: ['Tests', 'Rigueur'],
+    candidateCount: 2,
+    candidateInitials: ['HM', 'MA'],
+    isActive: true,
+    dateLabel: 'Il y a 6 j',
+  ),
+  Offer(
+    id: 'company-o3',
+    title: 'Data analyst paiements',
+    company: 'TechCorp',
+    companyId: 'e1',
+    location: 'Télétravail',
+    type: 'PFE',
+    domain: 'Data & IA',
+    durationMonths: 4,
+    description: 'Analyse des données de paiement.',
+    skills: ['SQL', 'Python'],
+    candidateCount: 2,
+    candidateInitials: ['IC', 'AB'],
+    isActive: true,
+    dateLabel: 'Il y a 12 j',
+  ),
+  Offer(
+    id: 'company-o4',
+    title: 'Assistant marketing',
+    company: 'TechCorp',
+    companyId: 'e1',
+    location: 'Rabat',
+    type: 'Stage',
+    domain: 'Marketing',
+    durationMonths: 2,
+    description: 'Aide aux campagnes marketing.',
+    skills: ['Communication'],
+    candidateCount: 5,
+    candidateInitials: ['NA', 'SA', 'LI'],
+    isActive: false,
+    dateLabel: 'Il y a 3 sem.',
   ),
 ];

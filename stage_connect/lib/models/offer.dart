@@ -3,17 +3,33 @@ class Offer {
   final String id;
   final String title;
   final String company;
+  final String companyId;
   final String location;
   final String type;
+  final String domain;
+  final int durationMonths;
   final String description;
+  final List<String> skills;
+  final int candidateCount;
+  final List<String> candidateInitials;
+  final bool isActive;
+  final String dateLabel;
 
   const Offer({
     required this.id,
     required this.title,
     required this.company,
+    this.companyId = '',
     required this.location,
     required this.type,
+    this.domain = 'Autre',
+    this.durationMonths = 3,
     this.description = '',
+    this.skills = const [],
+    this.candidateCount = 0,
+    this.candidateInitials = const [],
+    this.isActive = true,
+    this.dateLabel = 'À l’instant',
   });
 }
 

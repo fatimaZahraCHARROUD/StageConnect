@@ -5,9 +5,9 @@ import '../models/candidature.dart';
 import '../providers/candidature_provider.dart';
 import '../screens/enterprise/candidature_page.dart';
 import '../screens/entreprise/company_dashboard_screen.dart';
+import '../screens/entreprise/company_offers_screen.dart';
 import '../screens/entreprise/company_profile_screen.dart';
 import '../theme.dart';
-import '../widgets/empty_state.dart';
 
 class CompanyTabs {
   CompanyTabs._();
@@ -44,12 +44,7 @@ class _CompanyShellState extends State<CompanyShell> {
         index: _index,
         children: [
           CompanyDashboardScreen(onNavigate: _switchTab),
-          // TODO(Epou): replace with CompanyOffersScreen when merged
-          const _ComingSoonTab(
-            title: 'Mes offres',
-            message: 'La gestion des offres arrive bientôt.',
-            icon: Icons.work_outline,
-          ),
+          const CompanyOffersScreen(),
           const Padding(
             padding: EdgeInsets.only(bottom: _CompanyNavBar.reservedHeight),
             child: CandidatsPage(poste: 'Toutes les offres'),
@@ -177,35 +172,6 @@ class _CompanyNavBar extends StatelessWidget {
                 fontWeight: active ? AppFonts.bold : AppFonts.medium,
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ComingSoonTab extends StatelessWidget {
-  final String title;
-  final String message;
-  final IconData icon;
-
-  const _ComingSoonTab({
-    required this.title,
-    required this.message,
-    required this.icon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: AppSpacing.screen,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: AppTextStyles.dashboardTitle),
-            const SizedBox(height: AppSpacing.section),
-            EmptyState(message: message, icon: icon),
           ],
         ),
       ),
