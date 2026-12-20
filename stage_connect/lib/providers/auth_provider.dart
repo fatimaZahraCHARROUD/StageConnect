@@ -1,21 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:stage_connect/data/data.dart';
 import '../models/user.dart';
-import '../data/dummy_data.dart'; // Assure-toi que ce fichier contient bien la liste dummyUsers
 
 class AuthProvider extends ChangeNotifier {
   User? _currentUser;
 
-  // Getter pour récupérer l'utilisateur connecté
   User? get currentUser => _currentUser;
 
-  // Getter pour savoir si quelqu'un est connecté
   bool get isLoggedIn => _currentUser != null;
+  
   bool get isEntreprise => _currentUser?.isEntreprise ?? false;
   bool get isStudent => _currentUser?.isStudent ?? false;
 
-  // ================= LOGIN =================
   String? login(String email, String password, UserType type) {
-    final wrongSpace = dummyUsers.any(
+    final wrongSpace = seedUsers.any(
       (u) => u.email == email && u.password == password && u.type != type,
     );
     if (wrongSpace) {
@@ -25,8 +23,7 @@ class AuthProvider extends ChangeNotifier {
     }
 
     try {
-      // Cherche un utilisateur qui correspond exactement à l'email, mot de passe ET type
-      final user = dummyUsers.firstWhere(
+      final user = seedUsers.firstWhere(
         (u) => u.email == email && u.password == password && u.type == type,
       );
 
@@ -38,7 +35,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  // ================= REGISTER =================
   String? register({
     required String nom,
     required String email,
@@ -52,12 +48,10 @@ class AuthProvider extends ChangeNotifier {
     String? telephone,
     String? nomRecruteur,
   }) {
-    // 1. Vérifier si l'email existe déjà
-    if (dummyUsers.any((u) => u.email == email)) {
+    if (seedUsers.any((u) => u.email == email)) {
       return 'Cet email est déjà utilisé.';
     }
 
-    // 2. Créer le nouvel utilisateur avec les attributs spécifiques
     final newUser = User(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       email: email,
@@ -73,26 +67,24 @@ class AuthProvider extends ChangeNotifier {
       nomRecruteur: nomRecruteur,
     );
 
-    // 3. L'ajouter à notre "base de données" locale
-    dummyUsers.add(newUser);
+    seedUsers.add(newUser);
 
-    // 4. Connecter automatiquement l'utilisateur après inscription
     _currentUser = newUser;
     notifyListeners();
 
-    return null; // Succès
+    return null;
   }
 
-  // ================= LOGOUT =================
   void logout() {
     _currentUser = null;
     notifyListeners();
   }
 
-  // ================= UPDATE PROFILE =================
-
   void updateProfile({
     String? nom,
+    String? ecole,
+    String? annee,
+    String? domaine,
     String? description,
     List<String>? competences,
     List<String>? langues,
@@ -105,9 +97,11 @@ class AuthProvider extends ChangeNotifier {
   }) {
     if (_currentUser == null) return;
 
-    // 1. On crée l'utilisateur mis à jour
-    final updatedUser = _currentUser!.copyWith(
+    _currentUser!.update(
       nom: nom,
+      ecole: ecole,
+      annee: annee,
+      domaine: domaine,
       description: description,
       competences: competences,
       langues: langues,
@@ -119,13 +113,10 @@ class AuthProvider extends ChangeNotifier {
       nomRecruteur: nomRecruteur,
     );
 
-    // 2. On remplace l'utilisateur actuel
-    _currentUser = updatedUser;
-
-    // 3. ON MET À JOUR LA BASE DE DONNÉES (dummyUsers)
-    final index = dummyUsers.indexWhere((u) => u.id == updatedUser.id);
+    // MET À JOUR list local (dummyUsers)
+    final index = seedUsers.indexWhere((u) => u.id == _currentUser!.id);
     if (index != -1) {
-      dummyUsers[index] = updatedUser;
+      seedUsers[index] = _currentUser!;
     }
 
     notifyListeners();

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:stage_connect/theme.dart';
 import 'login_screen.dart';
 import 'register_screen.dart';
+import '../../widgets/common/primary_button.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
@@ -8,24 +10,20 @@ class WelcomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.blanc,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Column(
             children: [
-              // Permet de centrer l'image et le texte dans l'espace disponible
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // L'IMAGE AU CENTRE
-                    // Replace 'welcome_illustration.png' with your actual image name
                     Image.asset(
                       'assets/images/logo.png',
-                      height: 250, // Adjust size as needed
+                      height: 250,
                       fit: BoxFit.contain,
-                      // Fallback in case you haven't added the image yet
                       errorBuilder: (context, error, stackTrace) {
                         return const Icon(
                           Icons.image,
@@ -35,21 +33,17 @@ class WelcomeScreen extends StatelessWidget {
                       },
                     ),
 
-                    // Badge "Espace étudiant"
-
-                    // Titre
                     const Text(
-                      'Votre avenir\ncommence ici',
+                      'Votre avenir commence ici',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 32,
+                        fontSize: 27,
                         fontWeight: FontWeight.bold,
                         height: 1.2,
                       ),
                     ),
                     const SizedBox(height: 12),
 
-                    // Sous-titre
                     const Text(
                       'Trouvez des stages ou recrutez les meilleurs talents en un seul endroit.',
                       textAlign: TextAlign.center,
@@ -59,52 +53,31 @@ class WelcomeScreen extends StatelessWidget {
                 ),
               ),
 
-              // BOUTONS EN BAS
               Column(
                 children: [
-                  // Bouton Se Connecter
-                  SizedBox(
-                    width: double.infinity,
-                    height: 55,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFF7B286),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      onPressed:
-                          () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const LoginScreen(),
-                            ),
+                  PrimaryButton(
+                    label: 'Se connecter',
+                    onPressed:
+                        () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const LoginScreen(),
                           ),
-                      child: const Text(
-                        'Se connecter',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
                         ),
-                      ),
-                    ),
                   ),
                   const SizedBox(height: 16),
-
-                  // Bouton Créer un compte
                   SizedBox(
                     width: double.infinity,
-                    height: 55,
+                    height: AppSizes.buttonHeight,
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.coral,
                         side: const BorderSide(
-                          color: Color(0xFFF7B286),
-                          width: 2,
+                          color: AppColors.coral,
+                          width: 1.5,
                         ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
+                        shape: const StadiumBorder(),
+                        textStyle: AppTextStyles.button,
                       ),
                       onPressed:
                           () => Navigator.push(
@@ -113,17 +86,10 @@ class WelcomeScreen extends StatelessWidget {
                               builder: (_) => const RegisterScreen(),
                             ),
                           ),
-                      child: const Text(
-                        'Créer un compte',
-                        style: TextStyle(
-                          color: Color(0xFFF7B286),
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      child: const Text('Créer un compte'),
                     ),
                   ),
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 24),
                 ],
               ),
             ],

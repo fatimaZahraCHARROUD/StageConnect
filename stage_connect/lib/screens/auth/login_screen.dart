@@ -2,16 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/user.dart';
-import '../../navigation/company_shell.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme.dart';
 import '../../utils/validators.dart';
-import '../../widgets/app_text_field.dart';
-import '../../widgets/circle_back_button.dart';
-import '../../widgets/pill_chip.dart';
-import '../../widgets/primary_button.dart';
-import '../../widgets/role_toggle.dart';
-import '../student/student_main_screen.dart';
+import '../../widgets/common/app_text_field.dart';
+import '../../widgets/common/circle_back_button.dart';
+import '../../widgets/common/pill_chip.dart';
+import '../../widgets/common/primary_button.dart';
+import '../../widgets/common/role_toggle.dart';
 import 'register_screen.dart';
 import 'welcome_screen.dart';
 
@@ -63,15 +61,28 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(
-        builder:
-            (_) =>
-                _isCompany ? const CompanyShell() : const StudentMainScreen(),
-      ),
-      (route) => false,
-    );
+  }
+
+  void _changeType(UserType type) {
+    if (_selectedType == type) return;
+
+    // Réinitialiser les erreurs de validation
+    _formKey.currentState?.reset();
+
+    setState(() {
+      _selectedType = type;
+
+      // Vider les champs
+      _emailCtrl.clear();
+      _passCtrl.clear();
+
+      // Réinitialiser les options
+      _rememberMe = true;
+      _isLoading = false;
+    });
+
+    // Fermer les anciens messages d'erreur
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
   }
 
   void _comingSoon() => _showMessage('Fonctionnalité bientôt disponible');
@@ -107,23 +118,22 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                 ),
               ),
-              const SizedBox(height: AppSpacing.section),
+              const SizedBox(height: AppSpacing.lg),
               Align(
                 alignment: Alignment.centerLeft,
                 child: PillChip(
                   label: _isCompany ? 'Espace entreprise' : 'Espace étudiant',
                 ),
               ),
-              const SizedBox(height: AppSpacing.xl),
+              const SizedBox(height: AppSpacing.sm),
               Text(
                 'Bon retour !',
                 style: AppTextStyles.screenTitle.copyWith(fontSize: 34),
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: AppSpacing.sm),
               Text(
                 _isCompany
                     ? 'Connecte-toi pour gérer tes offres et tes candidatures.'
-                    // TODO(Fatima Zahra): adjust the student subtitle if needed
                     : 'Connecte-toi pour trouver et suivre tes stages.',
                 style: AppTextStyles.body.copyWith(
                   color: AppColors.slate,
@@ -131,10 +141,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(height: AppSpacing.section),
-              RoleToggle(
-                value: _selectedType,
-                onChanged: (type) => setState(() => _selectedType = type),
-              ),
+              RoleToggle(value: _selectedType, onChanged: _changeType),
               const SizedBox(height: AppSpacing.section),
               AppTextField(
                 label: _isCompany ? 'E-mail professionnel' : 'E-mail',
@@ -148,6 +155,7 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: AppSpacing.xl),
               AppTextField(
                 label: 'Mot de passe',
+                hint: '*******',
                 icon: Icons.lock,
                 isPassword: true,
                 controller: _passCtrl,
@@ -241,7 +249,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   Text(
                     _isCompany
-                        ? "Pas encore d'espace entreprise ?"
+                        ? "Pas encore de compte ?"
                         : 'Pas encore de compte ?',
                     style: AppTextStyles.body.copyWith(color: AppColors.slate),
                   ),

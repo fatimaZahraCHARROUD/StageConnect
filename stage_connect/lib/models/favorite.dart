@@ -1,9 +1,9 @@
-import 'offer.dart';
+import 'offre.dart';
 
 class Favorite {
-  final Offer offer;
+  final Offre offre;
   final DateTime dateAjout;
 
-  Favorite({required this.offer, DateTime? dateAjout})
-    : dateAjout = dateAjout ?? DateTime.now();
+  Favorite({required this.offre, DateTime? dateAjout})
+      : dateAjout = dateAjout ?? DateTime.now();
 }

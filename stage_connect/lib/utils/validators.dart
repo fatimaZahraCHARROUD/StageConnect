@@ -1,6 +1,6 @@
 class Validators {
   Validators._();
-
+  
   static final RegExp _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
   static String? Function(String?) required([
@@ -29,4 +29,6 @@ class Validators {
     if (digits.length < 10) return 'Numéro de téléphone invalide';
     return null;
   }
+
+  
 }

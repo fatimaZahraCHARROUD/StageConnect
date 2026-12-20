@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
-import '../../constants/company_sectors.dart';
+import '../../data/reference_data.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme.dart';
 import '../../utils/validators.dart';
-import '../../widgets/app_text_field.dart';
-import '../../widgets/circle_back_button.dart';
-import '../../widgets/primary_button.dart';
+import '../../widgets/common/app_text_field.dart';
+import '../../widgets/common/circle_back_button.dart';
+import '../../widgets/common/primary_button.dart';
 
 class EditCompanyProfileScreen extends StatefulWidget {
   const EditCompanyProfileScreen({super.key});
@@ -40,7 +39,10 @@ class _EditCompanyProfileScreenState extends State<EditCompanyProfileScreen> {
     _addressCtrl = TextEditingController(text: company.adresse);
     _websiteCtrl = TextEditingController(text: company.siteWeb);
     _descriptionCtrl = TextEditingController(text: company.description);
-    _sector = companySectors.contains(company.secteur) ? company.secteur : null;
+    _sector =
+        ReferenceData.secteurs.contains(company.secteur)
+            ? company.secteur
+            : null;
   }
 
   @override
@@ -127,7 +129,7 @@ class _EditCompanyProfileScreenState extends State<EditCompanyProfileScreen> {
                     child: AppDropdownField(
                       label: 'Secteur',
                       value: _sector,
-                      items: companySectors,
+                      items: ReferenceData.secteurs,
                       onChanged: (value) => setState(() => _sector = value),
                       validator: (v) => v == null ? 'Choisir un secteur' : null,
                     ),

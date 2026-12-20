@@ -1,14 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../models/offer.dart';
-import '../../providers/application_provider.dart';
+import 'package:stage_connect/models/candidature.dart';
+import '../../models/offre.dart';
 import '../../providers/auth_provider.dart';
-import '../../style_guide.dart';
-import '../../widgets/sc_widgets.dart';
+import '../../providers/candidature_provider.dart';
+import '../../theme.dart';
+import '../../utils/validators.dart';
+import '../../widgets/common/app_text_field.dart';
+import '../../widgets/common/circle_back_button.dart';
+import '../../widgets/common/pill_chip.dart';
+import '../../widgets/common/primary_button.dart';
 
 class ApplicationFormScreen extends StatefulWidget {
-  final Offer offer;
-  const ApplicationFormScreen({super.key, required this.offer});
+  final Offre offre;
+  final Candidature? candidature; // ✅ null = création, non-null = édition
+
+  const ApplicationFormScreen({
+    super.key,
+    required this.offre,
+    this.candidature,
+  });
 
   @override
   State<ApplicationFormScreen> createState() => _ApplicationFormScreenState();
@@ -16,10 +27,20 @@ class ApplicationFormScreen extends StatefulWidget {
 
 class _ApplicationFormScreenState extends State<ApplicationFormScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _phoneCtrl = TextEditingController();
-  final _lettreCtrl = TextEditingController();
-  String? _cvNom;
+  late final TextEditingController _phoneCtrl;
+  late final TextEditingController _lettreCtrl;
   bool _sending = false;
+
+  bool get _editing => widget.candidature != null;
+
+  @override
+  void initState() {
+    super.initState();
+    // Pré-remplir si édition
+    final c = widget.candidature;
+    _phoneCtrl = TextEditingController(text: c?.telephone ?? '');
+    _lettreCtrl = TextEditingController(text: c?.lettreMotivation ?? '');
+  }
 
   @override
   void dispose() {
@@ -28,80 +49,76 @@ class _ApplicationFormScreenState extends State<ApplicationFormScreen> {
     super.dispose();
   }
 
-  // TODO: remplacer par file_picker (flutter pub add file_picker) pour un vrai CV.
-  void _attachCv() {
-    final nom = context.read<AuthProvider>().currentUser?.nom ?? 'etudiant';
-    setState(() => _cvNom = 'CV_${nom.trim().replaceAll(' ', '_')}.pdf');
-  }
-
-  void _snack(String msg, {Color color = SC.erreur}) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(msg), backgroundColor: color));
-  }
-
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
-    if (_cvNom == null) {
-      _snack('Veuillez joindre votre CV.');
-      return;
-    }
 
     setState(() => _sending = true);
-    await Future.delayed(
-      const Duration(milliseconds: 600),
-    ); // simulation réseau
-    if (!mounted) return;
+    final provider = context.read<CandidatureProvider>();
 
-    final err = context.read<ApplicationProvider>().postuler(
-      offer: widget.offer,
-      telephone: _phoneCtrl.text.trim(),
-      lettreMotivation: _lettreCtrl.text.trim(),
-      cvNom: _cvNom!,
-    );
+    String? err;
+
+    if (_editing) {
+      //edit
+      provider.updateCandidature(
+        id: widget.candidature!.id,
+        telephone: _phoneCtrl.text.trim(),
+        lettreMotivation: _lettreCtrl.text.trim(),
+      );
+    } else {
+      // postuler
+      final user = context.read<AuthProvider>().currentUser;
+      err = provider.postuler(
+        offre: widget.offre,
+        etudiantId: user?.id ?? '',
+        etudiantNom: user?.nom ?? 'Étudiant',
+        telephone: _phoneCtrl.text.trim(),
+        lettreMotivation: _lettreCtrl.text.trim(),
+      );
+    }
+
+    setState(() => _sending = false);
 
     if (err != null) {
-      setState(() => _sending = false);
-      _snack(err);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(err), backgroundColor: AppColors.error),
+      );
       return;
     }
 
-    _snack('Candidature envoyée avec succès !', color: SC.succes);
+    
     Navigator.pop(context, true);
   }
 
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().currentUser;
-    final offer = widget.offer;
+    final offre = widget.offre;
 
     return Scaffold(
-      backgroundColor: SC.ivoire,
+      backgroundColor: AppColors.ivory,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            SC.margeEcran,
-            16,
-            SC.margeEcran,
-            SC.margeEcran,
-          ),
+          padding: AppSpacing.screen,
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SCBackButton(),
-                const SizedBox(height: 20),
-                const Text('Postuler', style: SC.titreEcran),
-                const SizedBox(height: 16),
+                const CircleBackButton(),
+                const SizedBox(height: AppSpacing.xl),
+                Text(
+                  _editing ? 'Modifier ma candidature' : 'Postuler',
+                  style: AppTextStyles.screenTitle,
+                ),
+                const SizedBox(height: AppSpacing.lg),
 
-                // Résumé de l'offre
+                // Résumé de l'offre 
                 Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: SC.encre,
-                    borderRadius: BorderRadius.circular(SC.rCarte),
+                  padding: AppSpacing.card,
+                  decoration: const BoxDecoration(
+                    color: AppColors.ink,
+                    borderRadius: AppRadius.cardBR,
                   ),
                   child: Row(
                     children: [
@@ -110,143 +127,74 @@ class _ApplicationFormScreenState extends State<ApplicationFormScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              offer.title,
-                              style: const TextStyle(
-                                color: SC.blanc,
+                              offre.titre,
+                              style: AppTextStyles.label.copyWith(
+                                color: AppColors.white,
                                 fontSize: 18,
-                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: AppSpacing.xs),
                             Text(
-                              '${offer.company} • ${offer.location}',
-                              style: const TextStyle(
-                                color: SC.ardoise,
-                                fontSize: 13,
-                              ),
+                              '${offre.entreprise} • ${offre.ville}',
+                              style: AppTextStyles.help,
                             ),
                           ],
                         ),
                       ),
-                      SCBadge(text: offer.type),
+                      PillChip(label: offre.type),
                     ],
                   ),
                 ),
-                const SizedBox(height: SC.sectionGap),
+                const SizedBox(height: AppSpacing.section),
 
-                const Text('Vos informations', style: SC.titreSection),
-                const SizedBox(height: 16),
-
-                // Infos du profil (lecture seule)
+                const Text(
+                  'Vos informations',
+                  style: AppTextStyles.sectionTitle,
+                ),
+                const SizedBox(height: AppSpacing.md),
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: SC.blanc,
-                    borderRadius: BorderRadius.circular(SC.rChamp),
+                  padding: AppSpacing.card,
+                  decoration: const BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: AppRadius.fieldBR,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(user?.nom ?? '-', style: SC.libelle),
-                      const SizedBox(height: 4),
-                      Text(user?.email ?? '-', style: SC.aide),
-                      if (user?.ecole != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          '${user!.ecole} • ${user.annee ?? ''}',
-                          style: SC.aide,
-                        ),
-                      ],
+                      Text(user?.nom ?? '-', style: AppTextStyles.label),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(user?.email ?? '-', style: AppTextStyles.help),
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.lg),
 
-                SCField(
+                AppTextField(
                   label: 'Téléphone',
-                  controller: _phoneCtrl,
                   hint: '06 12 34 56 78',
                   icon: Icons.phone_outlined,
                   keyboardType: TextInputType.phone,
-                  validator: (v) {
-                    final digits = (v ?? '').replaceAll(RegExp(r'\D'), '');
-                    if (digits.isEmpty) return 'Ce champ est obligatoire';
-                    if (digits.length < 9) return 'Numéro invalide';
-                    return null;
-                  },
+                  controller: _phoneCtrl,
+                  validator: Validators.phone,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.lg),
 
-                SCField(
+                AppTextField(
                   label: 'Lettre de motivation',
-                  controller: _lettreCtrl,
                   hint: 'Expliquez pourquoi ce stage vous intéresse...',
                   maxLines: 6,
-                  validator: (v) {
-                    final t = (v ?? '').trim();
-                    if (t.isEmpty) return 'Ce champ est obligatoire';
-                    if (t.length < 30) return 'Au moins 30 caractères';
-                    return null;
-                  },
+                  controller: _lettreCtrl,
+                  validator: Validators.required('Ce champ est obligatoire'),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.section),
 
-                const Text('CV', style: SC.libelle),
-                const SizedBox(height: 8),
-                GestureDetector(
-                  onTap: _attachCv,
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 18,
-                    ),
-                    decoration: BoxDecoration(
-                      color: SC.blanc,
-                      borderRadius: BorderRadius.circular(SC.rChamp),
-                      border: Border.all(
-                        color: _cvNom == null ? SC.pechePale : SC.corail,
-                        width: 1.5,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          _cvNom == null
-                              ? Icons.upload_file_outlined
-                              : Icons.description_outlined,
-                          color: SC.corail,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            _cvNom ?? 'Joindre mon CV (PDF)',
-                            style: TextStyle(
-                              color: _cvNom == null ? SC.ardoise : SC.encre,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                        if (_cvNom != null)
-                          GestureDetector(
-                            onTap: () => setState(() => _cvNom = null),
-                            child: const Icon(
-                              Icons.close,
-                              size: 18,
-                              color: SC.ardoise,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: SC.sectionGap),
-
-                SCButton(
-                  label: 'Envoyer ma candidature',
-                  loading: _sending,
+                PrimaryButton(
+                  label:
+                      _editing
+                          ? 'Enregistrer les modifications'
+                          : 'Envoyer ma candidature',
+                  isLoading: _sending,
                   onPressed: _submit,
                 ),
               ],

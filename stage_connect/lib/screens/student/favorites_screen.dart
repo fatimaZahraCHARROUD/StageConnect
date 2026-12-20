@@ -1,60 +1,74 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:stage_connect/providers/offre_provider.dart';
 import '../../providers/favorite_provider.dart';
-import '../../style_guide.dart';
-import '../../widgets/offer_card.dart';
-import '../../widgets/sc_widgets.dart';
+import '../../theme.dart';
+import '../../widgets/common/empty_state.dart';
+import '../../widgets/student/offre/offre_carte.dart';
+import 'offre_detail_screen.dart';
 
 class FavoritesScreen extends StatelessWidget {
-  /// Callback pour aller à l'onglet "Offres" depuis l'état vide.
   final VoidCallback? onGoToOffers;
   const FavoritesScreen({super.key, this.onGoToOffers});
 
   @override
   Widget build(BuildContext context) {
-    final favs = context.watch<FavoriteProvider>().favorites;
+    final favProvider = context.watch<FavoriteProvider>();
+    final offresActives =
+        context
+            .watch<OffreProvider>()
+            .toutes
+            .where((o) => o.isActive)
+            .map((o) => o.id)
+            .toSet();
+    //fav de offre active
+    final favs =
+        favProvider.favorites
+            .where((f) => offresActives.contains(f.offre.id))
+            .toList();
 
     return Scaffold(
-      backgroundColor: SC.ivoire,
+      backgroundColor: AppColors.ivory,
+      appBar: AppBar(
+        title: const Text('Favoris', style: AppTextStyles.dashboardTitle),
+      ),
       body: SafeArea(
+        bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            SC.margeEcran,
-            SC.margeEcran,
-            SC.margeEcran,
-            0,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Mes favoris', style: SC.titreEcran),
-              const SizedBox(height: 4),
-              Text(
-                favs.isEmpty
-                    ? 'Vos offres sauvegardées apparaîtront ici.'
-                    : '${favs.length} offre${favs.length > 1 ? 's' : ''} sauvegardée${favs.length > 1 ? 's' : ''}',
-                style: SC.aide,
-              ),
-              const SizedBox(height: 20),
-              Expanded(
-                child:
-                    favs.isEmpty
-                        ? SCEmptyState(
-                          icon: Icons.favorite_border,
-                          titre: 'Aucun favori',
-                          message:
-                              'Appuyez sur le cœur d\'une offre pour la retrouver facilement.',
-                          actionLabel: 'Explorer les offres',
-                          onAction: onGoToOffers,
-                        )
-                        : ListView.builder(
-                          itemCount: favs.length,
-                          itemBuilder:
-                              (_, i) => OfferCard(offer: favs[i].offer),
-                        ),
-              ),
-            ],
-          ),
+          padding: const EdgeInsets.all(AppSpacing.xxl),
+          child:
+              favs.isEmpty
+                  ? const EmptyState(
+                    icon: Icons.favorite_border,
+                    message:
+                        'Appuyez sur le cœur d\'une offre pour la retrouver facilement.',
+                  )
+                  : ListView.separated(
+                    padding: const EdgeInsets.only(
+                      bottom: AppSizes.navHeight + AppSpacing.section * 2,
+                    ),
+                    itemCount: favs.length,
+                    separatorBuilder:
+                        (_, __) => const SizedBox(height: AppSpacing.md),
+                    itemBuilder: (_, i) {
+                      final offre = favs[i].offre;
+                      return OffreCarte(
+                        offre: offre,
+                        isFavorite: true,
+                        onFavoriteToggle:
+                            () =>
+                                context.read<FavoriteProvider>().toggle(offre),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => OffreDetailScreen(offre: offre),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
         ),
       ),
     );

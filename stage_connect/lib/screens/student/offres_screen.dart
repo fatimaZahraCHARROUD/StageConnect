@@ -1,118 +1,104 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../models/offer.dart';
-import '../../providers/offer_provider.dart';
+
+import '../../models/offre.dart';
+import '../../providers/favorite_provider.dart';
+import '../../providers/offre_provider.dart';
 import '../../theme.dart';
-import '../../widgets/offer/offre_barre_recherche.dart';
-import '../../widgets/offer/offre_carte.dart';
-import '../../widgets/offer/offre_etat_vide.dart';
-import '../../widgets/offer/offre_filtre_ligne.dart';
+import '../../widgets/common/empty_state.dart';
+import '../../widgets/common/search _bar.dart';
+import '../../widgets/student/offre/offre_carte.dart';
+import '../../widgets/student/offre/offre_filtre_deroulant.dart';
 import 'offre_detail_screen.dart';
 
-class OffresScreen extends StatefulWidget {
+class OffresScreen extends StatelessWidget {
   const OffresScreen({super.key});
-
-  @override
-  State<OffresScreen> createState() => _OffresScreenState();
-}
-
-class _OffresScreenState extends State<OffresScreen> {
-  final TextEditingController _searchController = TextEditingController();
-  final Set<String> _localFavorites = {};
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  void _toggleFavorite(String id) {
-    setState(() {
-      if (_localFavorites.contains(id)) {
-        _localFavorites.remove(id);
-      } else {
-        _localFavorites.add(id);
-      }
-    });
-  }
 
   void _openDetail(BuildContext context, Offre offre) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => OffreDetailScreen(
-          offre: offre,
-          isFavorite: _localFavorites.contains(offre.id),
-          onToggleFavorite: () => _toggleFavorite(offre.id),
-        ),
-      ),
+      MaterialPageRoute(builder: (_) => OffreDetailScreen(offre: offre)),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<OffreProvider>();
-    final offres = provider.offresFiltrees;
+    final favProvider = context.watch<FavoriteProvider>();
+    final offres = provider.offresFiltrees.where((o) => o.isActive).toList();
 
     return Scaffold(
-      backgroundColor: AppColors.fond,
+      backgroundColor: AppColors.ivory,
       appBar: AppBar(
-        title: const Text('Offres de stage'),
-        backgroundColor: AppColors.fond,
+        title: const Text('Offres', style: AppTextStyles.dashboardTitle),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '${offres.length} offre(s) trouvée(s)',
-              style: const TextStyle(color: AppColors.texteGris),
-            ),
-            const SizedBox(height: 10),
-            OffreBarreRecherche(
-              controller: _searchController,
-              onChanged: provider.setRecherche,
-              onClear: () {
-                _searchController.clear();
-                provider.setRecherche('');
-              },
-            ),
-            const SizedBox(height: 10),
-            OffreFiltreLigne(
-              items: provider.domaines,
-              selectedItem: provider.domaineChoisi,
-              onSelected: provider.choisirDomaine,
-            ),
-            const SizedBox(height: 8),
-            OffreFiltreLigne(
-              items: OffreProvider.durees,
-              selectedItem: provider.dureeChoisie,
-              onSelected: provider.choisirDuree,
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: offres.isEmpty
-                  ? OffreEtatVide(
-                      onReset: () {
-                        _searchController.clear();
-                        provider.reinitialiserFiltres();
-                      },
-                    )
-                  : ListView.builder(
-                      itemCount: offres.length,
-                      itemBuilder: (context, index) {
-                        final offre = offres[index];
-                        return OffreCarte(
-                          offre: offre,
-                          isFavorite: _localFavorites.contains(offre.id),
-                          onFavoriteToggle: () => _toggleFavorite(offre.id),
-                          onTap: () => _openDetail(context, offre),
-                        );
+      body: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.xxl),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              BarreRecherche(onChanged: provider.setRecherche),
+              const SizedBox(height: AppSpacing.md),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: OffreFiltreDeroulant(
+                      label: 'Domaine',
+                      items: provider.domaines,
+                      value: provider.domaineChoisi,
+                      black: true,
+                      onChanged: (v) {
+                        if (v != null) provider.choisirDomaine(v);
                       },
                     ),
-            ),
-          ],
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: OffreFiltreDeroulant(
+                      label: 'Durée',
+                      items: OffreProvider.durees,
+                      value: provider.dureeChoisie,
+                      onChanged: (v) {
+                        if (v != null) provider.choisirDuree(v);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+
+              Expanded(
+                child:
+                    offres.isEmpty
+                        ? const EmptyState(
+                          icon: Icons.search_off,
+                          title: 'Aucune offre',
+                          message:
+                              'Aucune offre ne correspond à vos critères de recherche.',
+                        )
+                        : ListView.separated(
+                          padding: const EdgeInsets.only(
+                            bottom: AppSizes.navHeight + AppSpacing.section * 2,
+                          ),
+                          itemCount: offres.length,
+                          separatorBuilder:
+                              (_, __) => const SizedBox(height: AppSpacing.md),
+                          itemBuilder: (context, index) {
+                            final offre = offres[index];
+                            return OffreCarte(
+                              offre: offre,
+                              isFavorite: favProvider.isFavorite(offre.id),
+                              onFavoriteToggle: () => favProvider.toggle(offre),
+                              onTap: () => _openDetail(context, offre),
+                            );
+                          },
+                        ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -2,18 +2,16 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../constants/company_sectors.dart';
+import '../../data/reference_data.dart';
 import '../../models/user.dart';
-import '../../navigation/company_shell.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme.dart';
 import '../../utils/validators.dart';
-import '../../widgets/app_text_field.dart';
-import '../../widgets/circle_back_button.dart';
-import '../../widgets/pill_chip.dart';
-import '../../widgets/primary_button.dart';
-import '../../widgets/role_toggle.dart';
-import '../student/student_main_screen.dart';
+import '../../widgets/common/app_text_field.dart';
+import '../../widgets/common/circle_back_button.dart';
+import '../../widgets/common/pill_chip.dart';
+import '../../widgets/common/primary_button.dart';
+import '../../widgets/common/role_toggle.dart';
 import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -26,20 +24,6 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
-  static const List<String> _studentYears = [
-    '1re année',
-    '2e année',
-    '3e année',
-  ];
-  static const List<String> _studentDomains = [
-    'Développement Mobile',
-    'Développement Web',
-    'Data & IA',
-    'Cybersécurité',
-    'Réseaux & Cloud',
-    'UI/UX Design',
-  ];
-
   final _formKey = GlobalKey<FormState>();
   late UserType _type = widget.initialType;
   bool _acceptedTerms = false;
@@ -50,7 +34,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _passCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
 
-  final _cityCtrl = TextEditingController(text: 'Casablanca');
+  final _cityCtrl = TextEditingController();
   final _recruiterCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
   String? _sector;
@@ -108,15 +92,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
 
     _showMessage('Compte créé avec succès', isSuccess: true);
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(
-        builder:
-            (_) =>
-                _isCompany ? const CompanyShell() : const StudentMainScreen(),
-      ),
-      (route) => false,
-    );
+    
   }
 
   void _showMessage(
@@ -157,112 +133,136 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
+  void _changeType(UserType type) {
+    if (_type == type) return;
+
+    // Clear previous validation errors
+    _formKey.currentState?.reset();
+
+    setState(() {
+      _type = type;
+
+      _nameCtrl.clear();
+      _emailCtrl.clear();
+      _passCtrl.clear();
+      _confirmCtrl.clear();
+
+      _acceptedTerms = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
         child: Form(
           key: _formKey,
-          child: ListView(
+          child: SingleChildScrollView(
             padding: AppSpacing.screen,
-            children: [
-              const Align(
-                alignment: Alignment.centerLeft,
-                child: CircleBackButton(),
-              ),
-              const SizedBox(height: AppSpacing.section),
-              Text(
-                'Créer un compte',
-                style: AppTextStyles.screenTitle.copyWith(fontSize: 34),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                _isCompany
-                    ? 'Publie tes offres et recrute tes stagiaires.'
-                    : 'Trouve et suis tes stages en un seul endroit.',
-                style: AppTextStyles.body.copyWith(
-                  color: AppColors.slate,
-                  fontSize: 17,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: CircleBackButton(),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.section),
-              RoleToggle(
-                value: _type,
-                onChanged: (type) => setState(() => _type = type),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: PillChip(
-                  label: _isCompany ? 'Espace entreprise' : 'Espace étudiant',
-                ),
-              ),
-              const SizedBox(height: AppSpacing.section),
+                const SizedBox(height: AppSpacing.lg),
 
-              if (_isCompany) ..._companyFields() else ..._studentFields(),
-
-              AppTextField(
-                label: 'Mot de passe',
-                icon: Icons.lock,
-                isPassword: true,
-                controller: _passCtrl,
-                validator: Validators.password,
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              AppTextField(
-                label: 'Confirmer le mot de passe',
-                icon: Icons.lock,
-                isPassword: true,
-                controller: _confirmCtrl,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Confirmez le mot de passe';
-                  }
-                  if (value != _passCtrl.text) {
-                    return 'Les mots de passe ne correspondent pas';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              _termsCheckbox(),
-              const SizedBox(height: AppSpacing.section),
-              PrimaryButton(
-                label:
-                    _isCompany
-                        ? "Créer l'espace entreprise"
-                        : "Créer l'espace étudiant",
-                isLoading: _isLoading,
-                onPressed: _submit,
-              ),
-              const SizedBox(height: AppSpacing.xxl),
-              Wrap(
-                alignment: WrapAlignment.center,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    'Déjà un compte ?',
-                    style: AppTextStyles.body.copyWith(color: AppColors.slate),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: PillChip(
+                    label: _isCompany ? 'Espace entreprise' : 'Espace étudiant',
                   ),
-                  TextButton(
-                    onPressed:
-                        () => Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => LoginScreen(initialType: _type),
-                          ),
-                        ),
-                    child: Text(
-                      'Se connecter',
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'Créer un compte',
+                  style: AppTextStyles.screenTitle.copyWith(fontSize: 34),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  _isCompany
+                      ? 'Publie tes offres et recrute tes stagiaires.'
+                      : 'Trouve et suis tes stages en un seul endroit.',
+                  style: AppTextStyles.body.copyWith(
+                    color: AppColors.slate,
+                    fontSize: 17,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.section),
+
+                RoleToggle(value: _type, onChanged: _changeType),
+                const SizedBox(height: AppSpacing.sm),
+
+                if (_isCompany) ..._companyFields() else ..._studentFields(),
+
+                AppTextField(
+                  label: 'Mot de passe',
+                  hint: '*****',
+                  icon: Icons.lock,
+                  isPassword: true,
+                  controller: _passCtrl,
+                  validator: Validators.password,
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                AppTextField(
+                  label: 'Confirmer le mot de passe',
+                  icon: Icons.lock,
+                  hint: '*****',
+                  isPassword: true,
+                  controller: _confirmCtrl,
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Confirmez le mot de passe';
+                    }
+                    if (value != _passCtrl.text) {
+                      return 'Les mots de passe ne correspondent pas';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                _termsCheckbox(),
+                const SizedBox(height: AppSpacing.section),
+                PrimaryButton(
+                  label:
+                      _isCompany
+                          ? "Créer l'espace entreprise"
+                          : "Créer l'espace étudiant",
+                  isLoading: _isLoading,
+                  onPressed: _submit,
+                ),
+                const SizedBox(height: AppSpacing.xxl),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      'Déjà un compte ?',
                       style: AppTextStyles.body.copyWith(
-                        color: AppColors.coral,
-                        fontWeight: AppFonts.bold,
+                        color: AppColors.slate,
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                    TextButton(
+                      onPressed:
+                          () => Navigator.pushReplacement(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => LoginScreen(initialType: _type),
+                            ),
+                          ),
+                      child: Text(
+                        'Se connecter',
+                        style: AppTextStyles.body.copyWith(
+                          color: AppColors.coral,
+                          fontWeight: AppFonts.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -285,7 +285,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           child: AppDropdownField(
             label: 'Secteur',
             value: _sector,
-            items: companySectors,
+            items: ReferenceData.secteurs,
             onChanged: (value) => setState(() => _sector = value),
             validator: (v) => v == null ? 'Choisir un secteur' : null,
           ),
@@ -359,7 +359,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     const FieldLabel('Année du cycle ingénieur'),
     Row(
       children: [
-        for (final year in _studentYears)
+        for (final year in ReferenceData.annees)
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
@@ -373,7 +373,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       label: 'Domaine recherché',
       hint: 'Choisir un domaine',
       value: _domain,
-      items: _studentDomains,
+      items: ReferenceData.domaines,
       onChanged: (value) => setState(() => _domain = value),
       validator: (v) => v == null ? 'Veuillez choisir un domaine' : null,
     ),

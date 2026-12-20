@@ -1,0 +1,281 @@
+import '../models/user.dart';
+import '../models/offre.dart';
+import '../models/candidature.dart';
+
+//  USERS
+final List<User> seedUsers = [
+  // --- Étudiants ---
+  User(
+    id: 'u1',
+    email: 'std',
+    password: '000000',
+    nom: 'Fatima Zahra El Idrissi',
+    type: UserType.student,
+    ecole: 'ENIAD Berkane',
+    annee: '2e année',
+    domaine: 'Développement Mobile',
+    competences: ['Flutter', 'Dart', 'Git'],
+    langues: ['Arabe', 'Français', 'Anglais'],
+    description:
+        'Passionnée par le développement mobile et les applications cross-platform.',
+  ),
+  User(
+    id: 'u2',
+    email: 'salma@gmail.com',
+    password: '123456',
+    nom: 'Salma Ouali',
+    type: UserType.student,
+    ecole: 'ENIAD Berkane',
+    annee: '3e année',
+    domaine: 'Data & IA',
+    competences: ['Excel', 'Power BI', 'SQL'],
+    langues: ['Arabe', 'Français'],
+    description: 'Très motivée par l\'analyse de données et le reporting.',
+  ),
+  User(
+    id: 'u3',
+    email: 'omar@test.com',
+    password: '123456',
+    nom: 'Omar Tahiri',
+    type: UserType.student,
+    ecole: 'ENIAD Berkane',
+    annee: '3e année',
+    domaine: 'Développement Mobile',
+    competences: ['Flutter', 'Firebase', 'API REST'],
+    langues: ['Arabe', 'Français', 'Espagnol'],
+    description: 'Expérience en Dart et intégration d\'API REST.',
+  ),
+  User(
+    id: 'u4',
+    email: 'imane@test.com',
+    password: '123456',
+    nom: 'Imane Chraibi',
+    type: UserType.student,
+    ecole: 'ENSAO',
+    annee: '3e année',
+    domaine: 'Data & IA',
+    competences: ['Python', 'SQL', 'Pandas'],
+    langues: ['Arabe', 'Français', 'Anglais'],
+    description: 'Maîtrise de Python, SQL et visualisation de données.',
+  ),
+  User(
+    id: 'u5',
+    email: 'hamza@test.com',
+    password: '123456',
+    nom: 'Hamza Idrissi',
+    type: UserType.student,
+    ecole: 'ENIAD Berkane',
+    annee: '2e année',
+    domaine: 'UI/UX Design',
+    competences: ['Figma', 'Adobe XD', 'Prototypage'],
+    langues: ['Arabe', 'Français'],
+    description: 'Intérêt fort pour le design centré utilisateur.',
+  ),
+  User(
+    id: 'u6',
+    email: 'nadia@test.com',
+    password: '123456',
+    nom: 'Nadia El Fassi',
+    type: UserType.student,
+    ecole: 'ENCG Oujda',
+    annee: '3e année',
+    domaine: 'Data & IA',
+    competences: ['Excel', 'Power BI', 'SQL'],
+    langues: ['Arabe', 'Français'],
+    description: 'Très motivée par l\'analyse de données et le reporting.',
+  ),
+
+  // --- Entreprises ---
+  User(
+    id: 'e1',
+    email: 'etr',
+    password: '000000',
+    nom: 'Atlas Digital',
+    type: UserType.entreprise,
+    secteur: 'Informatique',
+    ville: 'Casablanca',
+    adresse: '12 Boulevard Anfa',
+    telephone: '+212 6 12 34 56 78',
+    siteWeb: 'www.atlasdigital.ma',
+    nomRecruteur: 'Meryem Essakhi',
+    description:
+        'Agence digitale spécialisée dans le développement mobile et web.',
+  ),
+  User(
+    id: 'e2',
+    email: 'entreprise@gmail.com',
+    password: '123456',
+    nom: 'DataMind',
+    type: UserType.entreprise,
+    secteur: 'Conseil',
+    ville: 'Rabat',
+    adresse: 'Avenue Mohammed V',
+    telephone: '+212 6 98 76 54 32',
+    siteWeb: 'www.datamind.ma',
+    nomRecruteur: 'Youssef Benani',
+    description: 'Cabinet de conseil en data et intelligence artificielle.',
+  ),
+];
+
+//  OFFRES
+final List<Offre> seedOffres = [
+  Offre(
+    id: 'o1',
+    titre: 'Développeur Mobile Flutter',
+    entreprise: 'Atlas Digital',
+    entrepriseId: 'e1',
+    ville: 'Casablanca',
+    domaine: 'Développement Mobile',
+    dureeMois: 4,
+    type: 'Stage PFE',
+    competences: ['Flutter', 'Dart', 'Git', 'API REST'],
+    datePublication: 'Il y a 2 jours',
+    description:
+        'Développement d\'une application mobile cross-platform avec Flutter pour la gestion des clients.',
+    missions: [
+      'Concevoir et développer des interfaces mobiles avec Flutter.',
+      'Intégrer les API REST et gérer la persistance des données.',
+      'Participer aux tests et à la correction des bugs.',
+      'Collaborer avec l\'équipe UI/UX pour assurer la cohérence du design.',
+    ],
+    profilRecherche:
+        'Étudiant en informatique, génie logiciel ou domaine similaire. Niveau intermédiaire en Flutter.',
+    dateLimite: '30 juin 2027',
+    modeTravail: 'Hybride',
+  ),
+  Offre(
+    id: 'o2',
+    titre: 'Data Analyst Junior',
+    entreprise: 'DataMind',
+    entrepriseId: 'e2',
+    ville: 'Rabat',
+    domaine: 'Data & IA',
+    dureeMois: 2,
+    type: 'Stage d\'été',
+    competences: ['Python', 'SQL', 'Pandas', 'Excel'],
+    datePublication: 'Il y a 5 jours',
+    description:
+        'Analyse de données et création de tableaux de bord pour accompagner les décisions des clients.',
+    missions: [
+      'Collecter et nettoyer les données.',
+      'Analyser les données avec Python et SQL.',
+      'Créer des tableaux de bord.',
+      'Présenter les résultats des analyses.',
+    ],
+    profilRecherche:
+        'Étudiant en informatique, data science ou domaine similaire. Niveau débutant accepté.',
+    dateLimite: '30 juin 2027',
+    modeTravail: 'Présentiel',
+  ),
+  Offre(
+    id: 'o3',
+    titre: 'UI/UX Designer',
+    entreprise: 'Atlas Digital',
+    entrepriseId: 'e1',
+    ville: 'Casablanca',
+    domaine: 'UI/UX Design',
+    dureeMois: 3,
+    type: 'Stage PFE',
+    competences: ['Figma', 'Prototypage', 'Design System'],
+    datePublication: 'Il y a 1 jour',
+    description:
+        'Conception d\'interfaces mobiles et web : maquettes, prototypes interactifs et design system.',
+    missions: [
+      'Créer des maquettes et prototypes interactifs sur Figma.',
+      'Concevoir et maintenir le design system de l\'agence.',
+      'Réaliser des tests utilisateurs et itérer sur les designs.',
+    ],
+    profilRecherche:
+        'Étudiant en design graphique, UI/UX ou domaine similaire. Maîtrise de Figma appréciée.',
+    dateLimite: '15 juillet 2027',
+    modeTravail: 'Télétravail',
+  ),
+];
+
+//  CANDIDATURES
+List<Candidature> buildSeedCandidatures() {
+  final now = DateTime.now();
+  DateTime inDays(int d, int h, int m) =>
+      DateTime(now.year, now.month, now.day + d, h, m);
+
+  return [
+    // --- Candidatures d'étudiants existants (liées à u1, u2, u3, u4, u5, u6) ---
+    Candidature(
+      id: 'c1',
+      offreId: 'o1',
+      etudiantId: 'u1',
+      etudiantNom: 'Fatima Zahra El Idrissi',
+      poste: 'Développeur Mobile Flutter',
+      dateEnvoi: now,
+      telephone: '0612345678',
+      lettreMotivation: 'Passionnée par le développement mobile et Flutter.',
+    ),
+    Candidature(
+      id: 'c2',
+      offreId: 'o1',
+      etudiantId: 'u3',
+      etudiantNom: 'Omar Tahiri',
+      poste: 'Développeur Mobile Flutter',
+      dateEnvoi: now,
+      telephone: '0623456789',
+      lettreMotivation: 'Expérience en Dart et intégration d\'API REST.',
+      statut: StatutCandidature.entretien,
+      dateEntretien: inDays(1, 10, 0),
+    ),
+    Candidature(
+      id: 'c3',
+      offreId: 'o2',
+      etudiantId: 'u4',
+      etudiantNom: 'Imane Chraibi',
+      poste: 'Data Analyst Junior',
+      dateEnvoi: now,
+      telephone: '0634567890',
+      lettreMotivation: 'Maîtrise de Python, SQL et visualisation de données.',
+      statut: StatutCandidature.entretien,
+      dateEntretien: inDays(3, 14, 30),
+    ),
+    Candidature(
+      id: 'c4',
+      offreId: 'o2',
+      etudiantId: 'u6',
+      etudiantNom: 'Nadia El Fassi',
+      poste: 'Data Analyst Junior',
+      dateEnvoi: now,
+      telephone: '0645678901',
+      lettreMotivation: 'Très motivée par l\'analyse de données.',
+      statut: StatutCandidature.refusee,
+    ),
+    Candidature(
+      id: 'c5',
+      offreId: 'o3',
+      etudiantId: 'u2',
+      etudiantNom: 'Salma Ouali',
+      poste: 'UI/UX Designer',
+      dateEnvoi: now,
+      telephone: '0656789012',
+      lettreMotivation:
+          'Création de maquettes Figma et prototypage interactif.',
+    ),
+    Candidature(
+      id: 'c6',
+      offreId: 'o3',
+      etudiantId: 'u5',
+      etudiantNom: 'Hamza Idrissi',
+      poste: 'UI/UX Designer',
+      dateEnvoi: now,
+      telephone: '0667890123',
+      lettreMotivation: 'Intérêt fort pour le design centré utilisateur.',
+    ),
+    Candidature(
+      id: 'c7',
+      offreId: 'o1',
+      etudiantId: 'u2',
+      etudiantNom: 'Salma Ouali',
+      poste: 'Développeur Mobile Flutter',
+      dateEnvoi: now,
+      telephone: '0656789012',
+      lettreMotivation: 'Souhaite élargir mes compétences côté mobile.',
+      statut: StatutCandidature.acceptee,
+    ),
+  ];
+}

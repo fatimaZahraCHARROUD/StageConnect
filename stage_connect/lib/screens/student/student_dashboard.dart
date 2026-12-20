@@ -1,322 +1,183 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:stage_connect/widgets/common/pill_chip.dart';
+
+import '../../models/candidature.dart';
 import '../../providers/auth_provider.dart';
-import '../../providers/application_provider.dart';
-import '../../models/application.dart';
-import '../../data/dummy_offers.dart';
-import '../../widgets/offer_card.dart';
+import '../../providers/candidature_provider.dart';
+import '../../providers/favorite_provider.dart';
+import '../../providers/offre_provider.dart';
+import '../../theme.dart';
+import '../../widgets/student/offre/offre_carte.dart';
+import 'offre_detail_screen.dart';
 
 class StudentDashboard extends StatelessWidget {
   final VoidCallback onProfileTap;
 
   const StudentDashboard({super.key, required this.onProfileTap});
 
+  void _openDetail(BuildContext context, var offre) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => OffreDetailScreen(offre: offre)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().currentUser;
-    final apps = context.watch<ApplicationProvider>();
+    final cand = context.watch<CandidatureProvider>();
+    final offres = context.watch<OffreProvider>().toutes;
+    final fav = context.watch<FavoriteProvider>();
+
+    final mesCand = cand.parEtudiant(user!.id);
+    final pfeCount =
+        offres.where((o) => o.type == 'Stage PFE' && o.isActive).length;
+        
+    final activeOffreIds =
+        offres.where((o) => o.isActive).map((o) => o.id).toSet();
+
+    int count(StatutCandidature s) =>
+        mesCand
+            .where((c) => c.statut == s && activeOffreIds.contains(c.offreId))
+            .length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: AppColors.ivory,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ================= HEADER =================
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Bonjour ${user?.nom.split(' ')[0] ?? 'Étudiant'} 👋',
-                        style: const TextStyle(
-                          color: Colors.grey,
-                          fontSize: 14,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Trouve ton\nstage idéal',
-                        style: TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.bold,
-                          height: 1.1,
-                        ),
-                      ),
-                    ],
-                  ),
-                  GestureDetector(
-                    onTap: onProfileTap,
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFFDE8DF),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.person_outline,
-                        color: Color(0xFFE59A73),
-                        size: 28,
-                      ),
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Bonjour ${user.nom.split(' ')[0]} 👋',
+                      style: AppTextStyles.help,
                     ),
+                    const SizedBox(height: AppSpacing.xs),
+                    const Text(
+                      'Trouve ton\nstage idéal',
+                      style: AppTextStyles.dashboardTitle,
+                    ),
+                  ],
+                ),
+                IconButton(
+                  tooltip: 'Profil',
+                  onPressed: onProfileTap,
+                  icon: const Icon(
+                    Icons.person_outline,
+                    color: AppColors.coral,
+                    size: 28,
                   ),
-                ],
-              ),
-              const SizedBox(height: 24),
+                  style: IconButton.styleFrom(
+                    backgroundColor: AppColors.peach,
+                    shape: const CircleBorder(),
+                    padding: const EdgeInsets.all(AppSpacing.sm),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xxl),
 
-              // ================= SEARCH BAR =================
-              Row(
+            Container(
+              width: double.infinity,
+              padding: AppSpacing.card,
+              decoration: const BoxDecoration(
+                color: AppColors.coral,
+                borderRadius: AppRadius.cardBR,
+              ),
+              child: Row(
                 children: [
                   Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 14,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.grey.shade200),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.search, color: Colors.grey.shade500),
-                          const SizedBox(width: 12),
-                          Text(
-                            'Rechercher un stage, une entreprise...',
-                            style: TextStyle(
-                              color: Colors.grey.shade500,
-                              fontSize: 13,
-                            ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        PillChip(
+                          label:
+                              '$pfeCount PFE disponible${pfeCount > 1 ? 's' : ''}',
+                          backgroundColor: AppColors.ink,
+                          textColor: AppColors.white,
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        const Text(
+                          'Saison des PFE\n2026 - 2027',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            height: 1.2,
+                            color: AppColors.white,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF2D2D2D),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: const Icon(
-                      Icons.tune,
-                      color: Colors.white,
-                      size: 24,
-                    ),
-                  ),
+                  const Icon(Icons.school, size: 80, color: AppColors.white),
                 ],
               ),
-              const SizedBox(height: 24),
+            ),
+            const SizedBox(height: AppSpacing.xxl),
 
-              // ================= BANNER =================
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF7B286),
-                  borderRadius: BorderRadius.circular(24),
+            const Text('Mes candidatures', style: AppTextStyles.sectionTitle),
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _statusCard(
+                  '${count(StatutCandidature.envoyee)}',
+                  'Envoyée',
+                  AppColors.infoLight,
+                  AppColors.info,
+                  Icons.send,
                 ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.black87,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Text(
-                              '5 PFE disponibles',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Saison des PFE\n2026 - 2027',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              height: 1.2,
-                              color: Color(0xFF2D2D2D),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Row(
-                            children: const [
-                              Text(
-                                'Explorer les 10 offres',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              SizedBox(width: 4),
-                              Icon(Icons.arrow_forward, size: 16),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Icon(Icons.school, size: 80, color: Colors.white54),
-                  ],
+                _statusCard(
+                  '${count(StatutCandidature.entretien)}',
+                  'Entretien',
+                  AppColors.peach,
+                  AppColors.coral,
+                  Icons.people,
+                ),
+                _statusCard(
+                  '${count(StatutCandidature.acceptee)}',
+                  'Acceptée',
+                  AppColors.successLight,
+                  AppColors.success,
+                  Icons.check_circle,
+                ),
+                _statusCard(
+                  '${count(StatutCandidature.refusee)}',
+                  'Refusée',
+                  AppColors.errorLight,
+                  AppColors.error,
+                  Icons.cancel,
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xxl),
+
+            const Text('Offres récentes', style: AppTextStyles.sectionTitle),
+            const SizedBox(height: AppSpacing.sm),
+            for (final o in offres.where((o) => o.isActive).take(2))
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                child: OffreCarte(
+                  offre: o,
+                  isFavorite: fav.isFavorite(o.id),
+                  onFavoriteToggle: () => fav.toggle(o),
+                  onTap: () => _openDetail(context, o),
                 ),
               ),
-              const SizedBox(height: 24),
-
-              // ================= MES CANDIDATURES =================
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Mes candidatures',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  TextButton(
-                    onPressed: () {},
-                    child: const Text(
-                      'Suivi',
-                      style: TextStyle(color: Color(0xFFE59A73)),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _buildStatusCard(
-                    '${apps.nombreParStatut(StatutApplication.envoyee)}',
-                    'Envoyée',
-                    const Color(0xFFE3F2FD),
-                    const Color(0xFF64B5F6),
-                    Icons.send,
-                  ),
-                  _buildStatusCard(
-                    '${apps.nombreParStatut(StatutApplication.entretien)}',
-                    'Entretien',
-                    const Color(0xFFFFF3E0),
-                    const Color(0xFFFFB74D),
-                    Icons.people,
-                  ),
-                  _buildStatusCard(
-                    '${apps.nombreParStatut(StatutApplication.acceptee)}',
-                    'Acceptée',
-                    const Color(0xFFE8F5E9),
-                    const Color(0xFF81C784),
-                    Icons.check_circle,
-                  ),
-                  _buildStatusCard(
-                    '${apps.nombreParStatut(StatutApplication.refusee)}',
-                    'Refusée',
-                    const Color(0xFFFFEBEE),
-                    const Color(0xFFE57373),
-                    Icons.cancel,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-
-              // ================= DOMAINES =================
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Domaines',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  TextButton(
-                    onPressed: () {},
-                    child: const Text(
-                      'Tout voir',
-                      style: TextStyle(color: Color(0xFFE59A73)),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    _buildDomainCard(
-                      'Développement\nmobile',
-                      Icons.phone_android,
-                      const Color(0xFFFDE8DF),
-                      const Color(0xFFE59A73),
-                    ),
-                    _buildDomainCard(
-                      'Web',
-                      Icons.language,
-                      const Color(0xFFE3F2FD),
-                      const Color(0xFF64B5F6),
-                    ),
-                    _buildDomainCard(
-                      'Data & IA',
-                      Icons.analytics,
-                      const Color(0xFFF3E5F5),
-                      const Color(0xFFBA68C8),
-                    ),
-                    _buildDomainCard(
-                      'Design UX/UI',
-                      Icons.design_services,
-                      const Color(0xFFFFF3E0),
-                      const Color(0xFFFFB74D),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // ================= OFFRES RÉCENTES =================
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Offres récentes',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  TextButton(
-                    onPressed: () {},
-                    child: const Text(
-                      'Tout voir',
-                      style: TextStyle(color: Color(0xFFE59A73)),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-
-              // Cartes avec cœur favori + bouton Postuler
-              ...dummyOffers.take(2).map((o) => OfferCard(offer: o)),
-
-              // IMPORTANT: Espace en bas pour ne pas cacher les cartes sous la Navigation Bar
-              const SizedBox(height: 100),
-            ],
-          ),
+          ],
         ),
       ),
     );
   }
 
-  // --- WIDGETS HELPERS ---
-
-  Widget _buildStatusCard(
+  Widget _statusCard(
     String count,
     String label,
     Color bgColor,
@@ -327,9 +188,9 @@ class StudentDashboard extends StatelessWidget {
       width: 80,
       padding: const EdgeInsets.symmetric(vertical: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade100),
+        color: AppColors.white,
+        borderRadius: AppRadius.cardBR,
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         children: [
@@ -338,53 +199,10 @@ class StudentDashboard extends StatelessWidget {
             decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
             child: Icon(icon, color: iconColor, size: 20),
           ),
-          const SizedBox(height: 12),
-          Text(
-            count,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Cadre de domaine ajusté (Taille fixe et propre)
-  Widget _buildDomainCard(
-    String title,
-    IconData icon,
-    Color bgColor,
-    Color iconColor,
-  ) {
-    return Container(
-      width: 105,
-      height: 115,
-      margin: const EdgeInsets.only(right: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
-            child: Icon(icon, color: iconColor, size: 24),
-          ),
-          Text(
-            title,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(count, style: AppTextStyles.label.copyWith(fontSize: 18)),
+          const SizedBox(height: AppSpacing.xs),
+          Text(label, style: AppTextStyles.help.copyWith(fontSize: 10)),
         ],
       ),
     );

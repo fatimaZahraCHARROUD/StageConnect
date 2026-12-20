@@ -6,10 +6,13 @@ import '../../providers/auth_provider.dart';
 import '../../providers/candidature_provider.dart';
 import '../../theme.dart';
 import '../../utils/date_helpers.dart';
-import '../../widgets/empty_state.dart';
-import '../../widgets/initials_avatar.dart';
-import '../../widgets/pill_chip.dart';
-import '../../widgets/stat_card.dart';
+import '../../widgets/common/empty_state.dart';
+import '../../widgets/common/initials_avatar.dart';
+import '../../widgets/common/pill_chip.dart';
+import '../../widgets/common/stat_card.dart';
+import 'candidature_detail_page.dart';
+import '../../providers/offre_provider.dart';
+import 'offer_form_screen.dart';
 
 const int _candidatesTab = 2;
 
@@ -19,9 +22,18 @@ class CompanyDashboardScreen extends StatelessWidget {
   const CompanyDashboardScreen({super.key, required this.onNavigate});
 
   void _openAddOffer(BuildContext context) {
-    // TODO(Epou): Navigator.push(context, MaterialPageRoute(builder: (_) => const AddOfferScreen()));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Publication d\'offres bientôt disponible')),
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const OfferFormScreen()),
+    );
+  }
+
+  void _openDetail(BuildContext context, Candidature c) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CandidatureDetailPage(candidatureId: c.id),
+      ),
     );
   }
 
@@ -30,18 +42,35 @@ class CompanyDashboardScreen extends StatelessWidget {
     final company = context.watch<AuthProvider>().currentUser;
     final provider = context.watch<CandidatureProvider>();
 
-    // TODO(Melvin/Epou): filter by the company's offers once candidatures are
-    final candidatures = provider.candidatures;
+    final offerProvider = context.watch<OffreProvider>();
+    // Offres ACTIVES de l'entreprise
+    final offresEntreprise =
+        offerProvider
+            .offresParEntreprise(company?.id ?? '')
+            .where((o) => o.isActive)
+            .toList();
+    final offreIds = offresEntreprise.map((o) => o.id).toSet();
 
-    // TODO(Epou): read from OfferProvider, e.g. offersByCompany(company.id).length
-    const activeOffers = 0;
+    //Candidatures de CES offres
+    final candidatures =
+        provider.candidatures
+            .where((c) => offreIds.contains(c.offreId))
+            .toList();
 
-    final newCount = provider.nombreParStatut(StatutCandidature.enExamen);
-    final interviewCount = provider.nombreParStatut(
-      StatutCandidature.entretien,
-    );
-    final acceptedCount = provider.nombreParStatut(StatutCandidature.acceptee);
+    final activeOffers = offerProvider.activeCount(company?.id ?? '');
 
+    final newCount =
+        candidatures.where((c) => c.statut == StatutCandidature.envoyee).length;
+    final interviewCount =
+        candidatures
+            .where((c) => c.statut == StatutCandidature.entretien)
+            .length;
+    final acceptedCount =
+        candidatures
+            .where((c) => c.statut == StatutCandidature.acceptee)
+            .length;
+
+    //Entretiens à venir triés par date
     final upcomingInterviews =
         candidatures
             .where(
@@ -51,9 +80,9 @@ class CompanyDashboardScreen extends StatelessWidget {
             )
             .toList()
           ..sort((a, b) => a.dateEntretien!.compareTo(b.dateEntretien!));
-
+    //Candidatures récentes triées par date d'envoi décroissante
     final recent = [...candidatures]
-      ..sort((a, b) => b.dateReception.compareTo(a.dateReception));
+      ..sort((a, b) => b.dateEnvoi.compareTo(a.dateEnvoi));
 
     return SafeArea(
       bottom: false,
@@ -110,7 +139,7 @@ class CompanyDashboardScreen extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: AppSpacing.md),
                 child: _InterviewCard(
                   candidature: c,
-                  onTap: () => onNavigate(_candidatesTab),
+                  onTap: () => _openDetail(context, c),
                 ),
               ),
           const SizedBox(height: AppSpacing.xl),
@@ -130,7 +159,7 @@ class CompanyDashboardScreen extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: AppSpacing.md),
                 child: _RecentApplicationCard(
                   candidature: c,
-                  onTap: () => onNavigate(_candidatesTab),
+                  onTap: () => _openDetail(context, c),
                 ),
               ),
         ],
@@ -202,7 +231,10 @@ class _HeroCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         width: double.infinity,
-        padding: AppSpacing.heroCard,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.sm,
+        ),
         decoration: BoxDecoration(
           borderRadius: AppRadius.navBR,
           gradient: LinearGradient(
@@ -211,43 +243,16 @@ class _HeroCard extends StatelessWidget {
             colors: [AppColors.coral, AppColors.coral.withValues(alpha: 0.85)],
           ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
             if (hasNew) ...[
-              PillChip(label: chipLabel),
-              const SizedBox(height: AppSpacing.lg),
-            ],
-            Text(
-              hasNew
-                  ? 'Des candidats\nvous attendent'
-                  : 'Aucune nouvelle\ncandidature',
-              style: AppTextStyles.dashboardTitle.copyWith(
-                color: AppColors.white,
-                height: 1.2,
+              PillChip(
+                label: chipLabel,
+                backgroundColor: AppColors.ink,
+                textColor: AppColors.white,
               ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    'Voir les candidatures',
-                    style: AppTextStyles.body.copyWith(
-                      color: AppColors.white,
-                      fontWeight: AppFonts.bold,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                const Icon(
-                  Icons.arrow_forward,
-                  color: AppColors.white,
-                  size: 20,
-                ),
-              ],
-            ),
+              const SizedBox(width: AppSpacing.sm),
+            ],
           ],
         ),
       ),
@@ -365,14 +370,14 @@ class _InterviewCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.md),
-            InitialsAvatar(name: candidature.nomCandidat, size: 40),
+            InitialsAvatar(name: candidature.etudiantNom, size: 40),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    candidature.nomCandidat,
+                    candidature.etudiantNom,
                     style: AppTextStyles.label.copyWith(fontSize: 16),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -404,19 +409,6 @@ class _RecentApplicationCard extends StatelessWidget {
     required this.onTap,
   });
 
-  String get _statusLabel {
-    switch (candidature.statut) {
-      case StatutCandidature.enExamen:
-        return 'Candidature envoyée';
-      case StatutCandidature.entretien:
-        return 'En entretien';
-      case StatutCandidature.acceptee:
-        return 'Acceptée';
-      case StatutCandidature.refusee:
-        return 'Refusée';
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -431,7 +423,7 @@ class _RecentApplicationCard extends StatelessWidget {
         child: Row(
           children: [
             InitialsAvatar(
-              name: candidature.nomCandidat,
+              name: candidature.etudiantNom,
               backgroundColor: AppColors.ivory,
               textColor: AppColors.ink,
             ),
@@ -441,11 +433,11 @@ class _RecentApplicationCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    candidature.nomCandidat,
+                    candidature.etudiantNom,
                     style: AppTextStyles.label.copyWith(fontSize: 16),
                   ),
                   Text(
-                    '$_statusLabel · ${candidature.poste}',
+                    '${libelleStatut(candidature.statut)} · ${candidature.poste}',
                     style: AppTextStyles.help,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
